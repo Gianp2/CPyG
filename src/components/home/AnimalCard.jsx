@@ -10,6 +10,7 @@ import {
   X,
   CheckCircle2,
   Heart,
+  Maximize2,
 } from "lucide-react";
 
 const FALLBACK_IMAGE =
@@ -17,10 +18,14 @@ const FALLBACK_IMAGE =
 
 function AnimalCard({ animal }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isImageOpen, setIsImageOpen] = useState(false);
   const titleId = useId();
   const dialogRef = useRef(null);
   const closeButtonRef = useRef(null);
   const openButtonRef = useRef(null);
+  const imageButtonRef = useRef(null);
+  const imageViewerRef = useRef(null);
+  const closeImageRef = useRef(null);
 
   const nombre = animal?.nombre || "Sin nombre";
   const descripcion =
@@ -74,11 +79,18 @@ function AnimalCard({ animal }) {
 
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
-        setIsModalOpen(false);
+        event.preventDefault();
+        if (imageViewerRef.current) {
+          closeImage();
+        } else {
+          setIsModalOpen(false);
+        }
+        return;
       }
 
       if (event.key === "Tab") {
-        const focusableElements = dialogRef.current?.querySelectorAll(
+        const activeDialog = imageViewerRef.current || dialogRef.current;
+        const focusableElements = activeDialog?.querySelectorAll(
           'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
         );
 
@@ -87,7 +99,10 @@ function AnimalCard({ animal }) {
         const first = focusableElements[0];
         const last = focusableElements[focusableElements.length - 1];
 
-        if (event.shiftKey && document.activeElement === first) {
+        if (first === last) {
+          event.preventDefault();
+          first.focus();
+        } else if (event.shiftKey && document.activeElement === first) {
           event.preventDefault();
           last.focus();
         } else if (!event.shiftKey && document.activeElement === last) {
@@ -105,6 +120,18 @@ function AnimalCard({ animal }) {
       openButtonRef.current?.focus();
     };
   }, [isModalOpen]);
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+    if (isImageOpen) {
+      closeImageRef.current?.focus();
+    }
+  }, [isImageOpen, isModalOpen]);
+
+  const closeImage = () => {
+    setIsImageOpen(false);
+    requestAnimationFrame(() => imageButtonRef.current?.focus({ preventScroll: true }));
+  };
 
   const openDetails = (event) => {
     openButtonRef.current = event.currentTarget;
@@ -247,13 +274,14 @@ function AnimalCard({ animal }) {
               role="dialog"
               aria-modal="true"
               aria-labelledby={titleId}
+              aria-hidden={isImageOpen ? true : undefined}
               className="
                 relative flex w-full max-w-[760px] flex-col overflow-hidden
                 rounded-[22px] bg-[#FDFEFC]
                 shadow-[0_25px_90px_rgba(0,0,0,0.25)]
                 sm:rounded-[28px]
               "
-              style={{ maxHeight: "calc(100dvh - 16px)" }}
+              style={{ maxHeight: "calc(100dvh - 16px)", display: isImageOpen ? "none" : undefined }}
             >
               {/* Botón cerrar */}
               <button
@@ -291,22 +319,31 @@ function AnimalCard({ animal }) {
                   <div className="absolute inset-0 bg-[#17251C]/15" />
 
                   {/* Imagen completa sin deformar */}
-                  <div className="relative z-10 flex h-full w-full items-center justify-center px-2 sm:px-4">
+                  <button
+                    ref={imageButtonRef}
+                    type="button"
+                    onClick={() => setIsImageOpen(true)}
+                    aria-label={`Ver foto completa de ${nombre}`}
+                    aria-haspopup="dialog"
+                    className="relative z-10 flex h-full w-full cursor-zoom-in items-center justify-center px-2 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white sm:px-4"
+                  >
                     <img
                       src={currentImage}
                       alt={nombre}
                       onError={handleImageError}
-                      className="
-                        h-full max-h-full w-auto max-w-full object-contain
-                      "
+                      className="h-full max-h-full w-auto max-w-full object-contain"
                     />
-                  </div>
+                    <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#142219]/85 px-3 py-2 text-[11px] font-semibold text-white shadow-sm backdrop-blur-md sm:left-5 sm:top-5 sm:text-xs">
+                      <Maximize2 size={15} aria-hidden="true" />
+                      Ver foto completa
+                    </span>
+                  </button>
 
                   {/* Gradiente inferior */}
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-32 bg-gradient-to-t from-[#17251C]/90 via-[#17251C]/35 to-transparent" />
 
                   {/* Nombre */}
-                  <div className="absolute bottom-4 left-5 right-5 z-20 sm:bottom-7 sm:left-9">
+                  <div className="pointer-events-none absolute bottom-4 left-5 right-5 z-20 sm:bottom-7 sm:left-9">
                     <h2
                       id={titleId}
                       className="
@@ -495,6 +532,43 @@ function AnimalCard({ animal }) {
                 </div>
               </div>
             </div>
+
+            {isImageOpen && (
+              <div
+                ref={imageViewerRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Foto completa de ${nombre}`}
+                className="absolute inset-0 z-40 flex h-dvh w-full flex-col bg-[#101913] text-white"
+              >
+                <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3 sm:px-7 sm:py-4" style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}>
+                  <span className="min-w-0 truncate text-base font-semibold sm:text-lg">{nombre}</span>
+                  <button
+                    ref={closeImageRef}
+                    type="button"
+                    aria-label="Cerrar foto completa"
+                    onClick={closeImage}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  >
+                    <X size={22} />
+                  </button>
+                </div>
+                <div
+                  className="flex min-h-0 flex-1 items-center justify-center px-2 pb-3 sm:px-5 sm:pb-5"
+                  style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+                  onMouseDown={(event) => {
+                    if (event.target === event.currentTarget) closeImage();
+                  }}
+                >
+                  <img
+                    src={currentImage}
+                    alt={`Foto completa de ${nombre}`}
+                    onError={handleImageError}
+                    className="block h-full w-full object-contain"
+                  />
+                </div>
+              </div>
+            )}
           </div>,
           document.body
         )}
