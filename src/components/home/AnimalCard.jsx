@@ -106,6 +106,11 @@ function AnimalCard({ animal }) {
     };
   }, [isModalOpen]);
 
+  const openDetails = (event) => {
+    openButtonRef.current = event.currentTarget;
+    setIsModalOpen(true);
+  };
+
   const handleImageError = (event) => {
     event.currentTarget.onerror = null;
     event.currentTarget.src = FALLBACK_IMAGE;
@@ -125,7 +130,13 @@ function AnimalCard({ animal }) {
         "
       >
         {/* Imagen */}
-        <div className="relative aspect-[4/4.15] w-full overflow-hidden bg-[#E8EEE5] sm:aspect-[4/3.75]">
+        <button
+          type="button"
+          onClick={openDetails}
+          aria-label={`Ver detalles de ${nombre}`}
+          aria-haspopup="dialog"
+          className="relative block aspect-[4/4.15] w-full cursor-pointer overflow-hidden bg-[#E8EEE5] text-left focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white sm:aspect-[4/3.75]"
+        >
           <img
             src={currentImage}
             alt={`Foto de ${nombre}`}
@@ -134,10 +145,10 @@ function AnimalCard({ animal }) {
             className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
           />
 
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1E3326]/35 via-transparent to-transparent" />
+          <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1E3326]/35 via-transparent to-transparent" />
 
           {animal?.edad && (
-            <div
+            <span
               className="
                 absolute bottom-3 left-3 rounded-full bg-[#344E41]/95
                 px-3 py-1.5 text-[11px] font-medium text-white
@@ -145,9 +156,9 @@ function AnimalCard({ animal }) {
               "
             >
               {animal.edad}
-            </div>
+            </span>
           )}
-        </div>
+        </button>
 
         {/* Contenido */}
         <div className="flex flex-1 flex-col p-3.5 sm:p-5">
@@ -198,9 +209,9 @@ function AnimalCard({ animal }) {
           <div className="mb-3.5 h-px bg-[#E9EDE6]" />
 
           <button
-            ref={openButtonRef}
             type="button"
-            onClick={() => setIsModalOpen(true)}
+            onClick={openDetails}
+            aria-haspopup="dialog"
             className="
               group/btn mt-auto flex w-full items-center justify-center gap-2
               min-h-11 rounded-xl bg-[#588157] px-2.5 py-3 text-[12px] font-semibold text-white
