@@ -13,6 +13,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebase/config";
 import { uploadImageToCloudinary } from "./imageService";
+import { resolveAnimalImages } from "../utils/animalImages";
 
 const COLLECTION_NAME = "animals";
 
@@ -51,32 +52,20 @@ export const animalService = {
     }
   },
 
-  /**
-   * 🔥 CREATE: Sube imagen a Cloudinary y guarda en Firestore
-   */
-  async create(animalData, imageFile) {
+  // Subimos todas las fotos antes de modificar el documento.
+  async create(animalData, images) {
     try {
-      let imagenURL = "";
-
-      // Si hay archivo, subimos a Cloudinary antes de guardar en Firebase
-      if (imageFile) {
-        const uploadedUrl = await uploadImageToCloudinary(imageFile);
-        if (!uploadedUrl) {
-          throw new Error("No se pudo obtener la URL de Cloudinary. Revisa el preset.");
-        }
-        imagenURL = uploadedUrl;
-      }
-
+      const imagenesURL = await resolveAnimalImages(images, uploadImageToCloudinary);
       const docRef = await addDoc(collection(db, COLLECTION_NAME), {
         nombre: animalData.nombre,
         edad: animalData.edad,
         tamaño: animalData.tamaño,
         descripcion: animalData.descripcion,
         estado: animalData.estado,
-        imagenURL: imagenURL, // URL de Cloudinary
+        imagenURL: imagenesURL[0],
+        imagenesURL,
         fechaCreacion: serverTimestamp(),
       });
-
       return docRef.id;
     } catch (error) {
       console.error("Error en animalService.create:", error);
@@ -84,23 +73,15 @@ export const animalService = {
     }
   },
 
-  /**
-   * 🔥 UPDATE: Actualiza datos y opcionalmente una nueva imagen
-   */
-  async update(id, animalData, newImageFile) {
+  async update(id, animalData, images) {
     try {
-      let updateData = { ...animalData };
-
-      // Si el usuario seleccionó una nueva imagen en el formulario
-      if (newImageFile) {
-        const uploadedUrl = await uploadImageToCloudinary(newImageFile);
-        if (uploadedUrl) {
-          updateData.imagenURL = uploadedUrl;
-        }
-      }
-
+      const imagenesURL = await resolveAnimalImages(images, uploadImageToCloudinary);
       const docRef = doc(db, COLLECTION_NAME, id);
-      await updateDoc(docRef, updateData);
+      await updateDoc(docRef, {
+        ...animalData,
+        imagenURL: imagenesURL[0],
+        imagenesURL,
+      });
     } catch (error) {
       console.error("Error en animalService.update:", error);
       throw error;

@@ -2,54 +2,80 @@ import { useState, useRef, useEffect } from "react";
 import { animalService } from "../services/animalService";
 import Button from "../components/ui/Button";
 import Loader from "../components/ui/Loader";
-import { Upload, Save, Trash2, AlertCircle } from "lucide-react";
+import { Save, Trash2, AlertCircle, Star, RefreshCw, X, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { getAnimalImages, MAX_ANIMAL_IMAGES } from "../utils/animalImages";
+
+function PhotoPreview({ photo, index }) {
+  const [preview, setPreview] = useState(photo.url || "");
+  useEffect(() => {
+    if (!photo.file) { setPreview(photo.url || ""); return; }
+    const url = URL.createObjectURL(photo.file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo.file, photo.url]);
+  return preview ? <img src={preview} alt={`Foto ${index + 1}`} className="h-full w-full object-cover" /> : null;
+}
+
+const initialForm = (animal) => ({
+  nombre: animal?.nombre || "",
+  edad: animal?.edad || "",
+  tamaño: animal?.tamaño || "Mediano",
+  descripcion: animal?.descripcion || "",
+  estado: animal?.estado || "disponible",
+});
+const existingPhotos = (animal) => getAnimalImages(animal).map((url) => ({ id: `existing:${url}`, url }));
 
 export default function AnimalForm({ editingAnimal, onSuccess }) {
-  const [formData, setFormData] = useState({
-    nombre: "",
-    edad: "",
-    tamaño: "Mediano",
-    descripcion: "",
-    estado: "disponible",        // ← Agregado para evitar undefined
-  });
-
-  const [preview, setPreview] = useState(null);
-  const [selectedFile, setSelectedFile] = useState(null);
+  const [formData, setFormData] = useState(() => initialForm(editingAnimal));
+  const [photos, setPhotos] = useState(() => existingPhotos(editingAnimal));
   const [loading, setLoading] = useState(false);
   const fileInputRef = useRef(null);
-
-  // Función para limpiar valores undefined/null antes de enviar a Firestore
-  const cleanObject = (obj) => {
-    return Object.fromEntries(
-      Object.entries(obj).filter(([_, value]) => value !== undefined && value !== null)
-    );
-  };
+  const replaceInputRef = useRef(null);
+  const replaceIdRef = useRef(null);
+  const nextIdRef = useRef(0);
 
   useEffect(() => {
-    if (editingAnimal) {
-      setFormData({
-        nombre: editingAnimal.nombre || "",
-        edad: editingAnimal.edad || "",
-        tamaño: editingAnimal.tamaño || "Mediano",
-        descripcion: editingAnimal.descripcion || "",
-        estado: editingAnimal.estado || "disponible",   // ← También al editar
-      });
-      setPreview(editingAnimal.imagenURL || null);
-    }
+    setFormData(initialForm(editingAnimal));
+    setPhotos(existingPhotos(editingAnimal));
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    if (replaceInputRef.current) replaceInputRef.current.value = "";
   }, [editingAnimal]);
 
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const makePhoto = (file) => ({ id: `new:${nextIdRef.current++}`, file });
+  const isImage = (file) => file.type.startsWith("image/") || (!file.type && /\.(jpe?g|png|webp|gif|heic|heif|avif)$/i.test(file.name));
 
-    setSelectedFile(file);
-    setPreview(URL.createObjectURL(file));
+  const addPhotos = (event) => {
+    const files = Array.from(event.target.files || []);
+    event.target.value = "";
+    if (!files.length || loading) return;
+    if (files.some((file) => !isImage(file))) return toast.error("Seleccioná únicamente imágenes.");
+    if (files.length + photos.length > MAX_ANIMAL_IMAGES) {
+      return toast.warning(`Podés agregar hasta ${MAX_ANIMAL_IMAGES - photos.length} foto(s) más.`);
+    }
+    const additions = files.map(makePhoto);
+    setPhotos((current) => [...current, ...additions].slice(0, MAX_ANIMAL_IMAGES));
+  };
+
+  const replacePhoto = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || loading) return;
+    if (!isImage(file)) return toast.error("Seleccioná una imagen.");
+    const id = replaceIdRef.current;
+    setPhotos((current) => current.map((photo) => photo.id === id ? { id, file } : photo));
+  };
+
+  const makePrimary = (id) => {
+    setPhotos((current) => {
+      const selected = current.find((photo) => photo.id === id);
+      return selected ? [selected, ...current.filter((photo) => photo.id !== id)] : current;
+    });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!preview) {
+    if (!photos.length) {
       return toast.warning("Atención", {
         description: "Es obligatorio subir una foto del animal.",
         icon: <AlertCircle className="w-5 h-5 text-amber-500" />,
@@ -58,16 +84,14 @@ export default function AnimalForm({ editingAnimal, onSuccess }) {
 
     setLoading(true);
     try {
-      const file = selectedFile || (fileInputRef.current?.files[0] || null);
-      
-      // Limpiar datos antes de enviar
-      const dataToSend = cleanObject(formData);
+      const dataToSend = { ...formData };
+      const entries = photos.map(({ file, url }) => file ? { file } : { url });
 
       if (editingAnimal) {
-        await animalService.update(editingAnimal.id, dataToSend, file);
+        await animalService.update(editingAnimal.id, dataToSend, entries);
         toast.success("¡Cambios guardados con éxito! ✨");
       } else {
-        await animalService.create(dataToSend, file);
+        await animalService.create(dataToSend, entries);
         toast.success("¡Bienvenido al refugio! 🐾");
         
         // Resetear formulario
@@ -78,8 +102,7 @@ export default function AnimalForm({ editingAnimal, onSuccess }) {
           descripcion: "",
           estado: "disponible",
         });
-        setPreview(null);
-        setSelectedFile(null);
+        setPhotos([]);
         if (fileInputRef.current) fileInputRef.current.value = "";
       }
       onSuccess?.();
@@ -139,36 +162,46 @@ export default function AnimalForm({ editingAnimal, onSuccess }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      {/* Foto */}
-      <div className="space-y-3">
-        <label className="text-xs font-black uppercase tracking-widest text-slate-400 pl-4">Foto del Animal</label>
-        <div 
-          onClick={() => fileInputRef.current?.click()} 
-          className="relative group cursor-pointer aspect-video rounded-4xl overflow-hidden border-4 border-dashed border-brand-accent/40 hover:border-brand-primary transition-all duration-300 flex items-center justify-center bg-brand-beige/10 hover:scale-[1.01]"
-        >
-          {preview ? (
-            <>
-              <img src={preview} className="w-full h-full object-cover" alt="Preview" />
-              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center text-white font-black gap-3 text-lg backdrop-blur-sm">
-                <Upload className="w-6 h-6" /> Cambiar Foto
-              </div>
-            </>
-          ) : (
-            <div className="text-center text-slate-400 group-hover:text-brand-primary transition-colors">
-              <Upload className="w-14 h-14 mx-auto mb-3" />
-              <p className="font-black text-lg">Subir foto</p>
-              <span className="text-sm opacity-70">JPG, PNG o WEBP</span>
-            </div>
-          )}
-          <input 
-            type="file" 
-            hidden 
-            ref={fileInputRef} 
-            onChange={handleFileChange} 
-            accept="image/*" 
-          />
+      {/* Galería de fotos */}
+      <fieldset disabled={loading} className="space-y-3 min-w-0">
+        <legend className="text-xs font-black uppercase tracking-widest text-slate-500">Fotos del animal</legend>
+        <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+          <span>La primera foto será la portada.</span>
+          <span className="shrink-0 font-semibold text-brand-primary">{photos.length}/{MAX_ANIMAL_IMAGES}</span>
         </div>
-      </div>
+        <input type="file" hidden ref={fileInputRef} onChange={addPhotos} accept="image/*" multiple />
+        <input type="file" hidden ref={replaceInputRef} onChange={replacePhoto} accept="image/*" />
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+          {photos.map((photo, index) => (
+            <div key={photo.id} className="min-w-0 overflow-hidden rounded-2xl border border-brand-border bg-white shadow-sm">
+              <div className="relative aspect-[4/3] overflow-hidden bg-brand-light/50">
+                <PhotoPreview photo={photo} index={index} />
+                <span className="absolute left-2 top-2 rounded-full bg-[#344E41]/90 px-2 py-1 text-[10px] font-semibold text-white">
+                  {index === 0 ? "Portada" : `Foto ${index + 1}`}
+                </span>
+              </div>
+              <div className="flex items-center justify-evenly gap-1 border-t border-brand-border p-1.5">
+                <button type="button" disabled={index === 0} onClick={() => makePrimary(photo.id)} title="Usar como portada" aria-label={`Usar foto ${index + 1} como portada`} className="flex h-9 w-9 items-center justify-center rounded-xl text-brand-primary hover:bg-brand-light/50 disabled:opacity-40">
+                  <Star size={17} fill={index === 0 ? "currentColor" : "none"} />
+                </button>
+                <button type="button" title="Cambiar foto" aria-label={`Cambiar foto ${index + 1}`} onClick={() => { replaceIdRef.current = photo.id; replaceInputRef.current?.click(); }} className="flex h-9 w-9 items-center justify-center rounded-xl text-brand-dark hover:bg-brand-light/50">
+                  <RefreshCw size={17} />
+                </button>
+                <button type="button" title="Quitar foto" aria-label={`Quitar foto ${index + 1}`} onClick={() => setPhotos((current) => current.filter((item) => item.id !== photo.id))} className="flex h-9 w-9 items-center justify-center rounded-xl text-red-600 hover:bg-red-50">
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+          ))}
+          {photos.length < MAX_ANIMAL_IMAGES && (
+            <button type="button" onClick={() => fileInputRef.current?.click()} className="flex min-h-[130px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand-secondary/70 bg-brand-light/20 px-2 py-5 text-center text-brand-primary transition-colors hover:border-brand-primary hover:bg-brand-light/40">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm"><Plus size={21} /></span>
+              <span className="text-xs font-semibold">Agregar fotos</span>
+              <span className="text-[10px] text-slate-500">Hasta {MAX_ANIMAL_IMAGES - photos.length} más</span>
+            </button>
+          )}
+        </div>
+      </fieldset>
 
       {/* Nombre y Edad */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
@@ -233,7 +266,7 @@ export default function AnimalForm({ editingAnimal, onSuccess }) {
           disabled={loading} 
           className="w-full py-5 text-lg font-black flex justify-center items-center gap-3 rounded-2xl"
         >
-          {loading ? <Loader /> : <><Save className="w-5 h-5" /> {editingAnimal ? "Guardar Cambios" : "Crear Ficha"}</>}
+          {loading ? <><Loader /><span>Guardando fotos...</span></> : <><Save className="w-5 h-5" /> {editingAnimal ? "Guardar Cambios" : "Crear Ficha"}</>}
         </Button>
         
         {editingAnimal && (

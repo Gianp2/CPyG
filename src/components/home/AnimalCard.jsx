@@ -1,5 +1,6 @@
 import { memo, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { getAnimalImages } from "../../utils/animalImages";
 import {
   ArrowUpRight,
   PawPrint,
@@ -11,6 +12,9 @@ import {
   CheckCircle2,
   Heart,
   Maximize2,
+  Images,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 const FALLBACK_IMAGE =
@@ -19,6 +23,7 @@ const FALLBACK_IMAGE =
 function AnimalCard({ animal }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isImageOpen, setIsImageOpen] = useState(false);
+  const [imageIndex, setImageIndex] = useState(0);
   const titleId = useId();
   const dialogRef = useRef(null);
   const closeButtonRef = useRef(null);
@@ -32,11 +37,11 @@ function AnimalCard({ animal }) {
     animal?.descripcion ||
     "Muy pronto compartiremos más información sobre este animalito.";
 
-  const currentImage =
-    animal?.imagenURL ||
-    animal?.imagen ||
-    animal?.foto ||
-    FALLBACK_IMAGE;
+  const storedImages = getAnimalImages(animal);
+  const images = storedImages.length ? storedImages : [FALLBACK_IMAGE];
+  const activeIndex = Math.min(imageIndex, images.length - 1);
+  const currentImage = images[activeIndex];
+  const stepImage = (step) => setImageIndex((index) => (index + step + images.length) % images.length);
 
   const whatsappLink = `https://wa.me/5493471347911?text=${encodeURIComponent(
     `Hola, me interesa adoptar a "${nombre}"\n\n` +
@@ -88,6 +93,12 @@ function AnimalCard({ animal }) {
         return;
       }
 
+      if (images.length > 1 && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+        event.preventDefault();
+        stepImage(event.key === "ArrowLeft" ? -1 : 1);
+        return;
+      }
+
       if (event.key === "Tab") {
         const activeDialog = imageViewerRef.current || dialogRef.current;
         const focusableElements = activeDialog?.querySelectorAll(
@@ -119,7 +130,7 @@ function AnimalCard({ animal }) {
       window.removeEventListener("keydown", handleKeyDown);
       openButtonRef.current?.focus();
     };
-  }, [isModalOpen]);
+  }, [isModalOpen, images.length]);
 
   useEffect(() => {
     if (!isModalOpen) return;
@@ -135,12 +146,12 @@ function AnimalCard({ animal }) {
 
   const openDetails = (event) => {
     openButtonRef.current = event.currentTarget;
+    setImageIndex(0);
     setIsModalOpen(true);
   };
 
   const handleImageError = (event) => {
-    event.currentTarget.onerror = null;
-    event.currentTarget.src = FALLBACK_IMAGE;
+    if (event.currentTarget.src !== FALLBACK_IMAGE) event.currentTarget.src = FALLBACK_IMAGE;
   };
 
   return (
@@ -165,7 +176,8 @@ function AnimalCard({ animal }) {
           className="relative block aspect-[4/4.15] w-full cursor-pointer overflow-hidden bg-[#E8EEE5] text-left focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white sm:aspect-[4/3.75]"
         >
           <img
-            src={currentImage}
+            key={images[0]}
+            src={images[0]}
             alt={`Foto de ${nombre}`}
             loading="lazy"
             onError={handleImageError}
@@ -173,6 +185,12 @@ function AnimalCard({ animal }) {
           />
 
           <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1E3326]/35 via-transparent to-transparent" />
+
+          {images.length > 1 && (
+            <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#344E41]/90 px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-sm">
+              <Images size={14} aria-hidden="true" /> {images.length} fotos
+            </span>
+          )}
 
           {animal?.edad && (
             <span
@@ -328,8 +346,9 @@ function AnimalCard({ animal }) {
                     className="relative z-10 flex h-full w-full cursor-zoom-in items-center justify-center px-2 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white sm:px-4"
                   >
                     <img
+                      key={currentImage}
                       src={currentImage}
-                      alt={nombre}
+                      alt={`Foto ${activeIndex + 1} de ${nombre}`}
                       onError={handleImageError}
                       className="h-full max-h-full w-auto max-w-full object-contain"
                     />
@@ -338,6 +357,17 @@ function AnimalCard({ animal }) {
                       Ver foto completa
                     </span>
                   </button>
+
+                  {images.length > 1 && (
+                    <>
+                      <button type="button" aria-label="Foto anterior" onClick={() => stepImage(-1)} className="absolute left-2 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#142219]/80 text-white shadow-sm hover:bg-[#142219] sm:left-4 sm:h-11 sm:w-11">
+                        <ChevronLeft size={22} />
+                      </button>
+                      <button type="button" aria-label="Foto siguiente" onClick={() => stepImage(1)} className="absolute right-2 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#142219]/80 text-white shadow-sm hover:bg-[#142219] sm:right-4 sm:h-11 sm:w-11">
+                        <ChevronRight size={22} />
+                      </button>
+                    </>
+                  )}
 
                   {/* Gradiente inferior */}
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-32 bg-gradient-to-t from-[#17251C]/90 via-[#17251C]/35 to-transparent" />
@@ -355,6 +385,17 @@ function AnimalCard({ animal }) {
                     </h2>
                   </div>
                 </div>
+
+                {images.length > 1 && (
+                  <div className="flex items-center justify-center gap-2.5 border-b border-[#E5EBE2] bg-[#F5F8F3] px-4 py-3" aria-label="Galería de fotos">
+                    {images.map((url, index) => (
+                      <button key={url} type="button" onClick={() => setImageIndex(index)} aria-label={`Ver foto ${index + 1} de ${images.length}`} aria-pressed={activeIndex === index} className={`h-14 w-[72px] overflow-hidden rounded-xl border-2 p-[2px] transition-colors sm:h-16 sm:w-20 ${activeIndex === index ? "border-[#588157]" : "border-transparent hover:border-[#A3B18A]"}`}>
+                        <img src={url} alt="" loading="lazy" onError={handleImageError} className="h-full w-full rounded-lg object-cover" />
+                      </button>
+                    ))}
+                    <span className="ml-1 text-xs font-semibold tabular-nums text-[#617265]" aria-live="polite">{activeIndex + 1}/{images.length}</span>
+                  </div>
+                )}
 
                 {/* Contenido */}
                 <div className="px-4 pb-7 pt-5 sm:px-9 sm:pb-9 sm:pt-8">
@@ -542,7 +583,10 @@ function AnimalCard({ animal }) {
                 className="absolute inset-0 z-40 flex h-dvh w-full flex-col bg-[#101913] text-white"
               >
                 <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3 sm:px-7 sm:py-4" style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}>
-                  <span className="min-w-0 truncate text-base font-semibold sm:text-lg">{nombre}</span>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="min-w-0 truncate text-base font-semibold sm:text-lg">{nombre}</span>
+                    {images.length > 1 && <span className="shrink-0 rounded-full bg-white/10 px-3 py-1 text-xs tabular-nums" aria-live="polite">{activeIndex + 1}/{images.length}</span>}
+                  </div>
                   <button
                     ref={closeImageRef}
                     type="button"
@@ -554,18 +598,29 @@ function AnimalCard({ animal }) {
                   </button>
                 </div>
                 <div
-                  className="flex min-h-0 flex-1 items-center justify-center px-2 pb-3 sm:px-5 sm:pb-5"
+                  className="relative flex min-h-0 flex-1 items-center justify-center px-2 pb-3 sm:px-5 sm:pb-5"
                   style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
                   onMouseDown={(event) => {
                     if (event.target === event.currentTarget) closeImage();
                   }}
                 >
                   <img
+                    key={currentImage}
                     src={currentImage}
-                    alt={`Foto completa de ${nombre}`}
+                    alt={`Foto completa ${activeIndex + 1} de ${nombre}`}
                     onError={handleImageError}
                     className="block h-full w-full object-contain"
                   />
+                  {images.length > 1 && (
+                    <>
+                      <button type="button" aria-label="Foto anterior" onClick={() => stepImage(-1)} className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#101913]/85 text-white shadow-md hover:bg-[#101913] sm:left-6">
+                        <ChevronLeft size={24} />
+                      </button>
+                      <button type="button" aria-label="Foto siguiente" onClick={() => stepImage(1)} className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#101913]/85 text-white shadow-md hover:bg-[#101913] sm:right-6">
+                        <ChevronRight size={24} />
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             )}
