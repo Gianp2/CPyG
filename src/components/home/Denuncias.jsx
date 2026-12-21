@@ -3,8 +3,8 @@ import { AlertCircle, ExternalLink } from "lucide-react";
 export default function Denuncias() {
   const config = {
     title: "Denuncia de maltrato animal",
-    description: "Si eres testigo de un caso de maltrato, tu reporte es fundamental. Actúa ahora.",
-    buttonText: "Realizar denuncia",
+    description: "Si sos testigo de un caso de maltrato animal, tu aviso es fundamental. Actuá ahora.",
+    buttonText: "Realizar una denuncia",
     formUrl: "https://docs.google.com/forms/d/e/1FAIpQLSczB-o99SY-NIYu4W9C2ZTbWFLkkI9TA2jUvdjmgLqF98brWg/viewform",
     whatsappNumber: "5493471579923"
   };
@@ -28,9 +28,9 @@ export default function Denuncias() {
         <div className="bg-amber-50/50 rounded-2xl p-4 sm:p-6 border border-amber-100 mb-6 sm:mb-8">
           <p className="text-sm text-amber-900 leading-relaxed">
             <span className="font-bold block mb-2">⚠︎ Importante:</span>
-            El formulario sirve para registrar casos y ayudar dentro de nuestras posibilidades. 
+            Este formulario nos permite registrar casos y ayudar dentro de nuestras posibilidades. 
             <span className="font-semibold block mt-2">No reemplaza una denuncia oficial.</span> 
-            Para denuncias formales, contactar al Juzgado de Faltas de Armstrong o al 911.
+            Para realizar una denuncia formal, contactá al Juzgado de Faltas de Armstrong o llamá al 911.
           </p>
           
           <div className="mt-6 pt-6 border-t border-amber-200">

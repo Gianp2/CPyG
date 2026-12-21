@@ -13,7 +13,7 @@ export default function NotFound() {
       <Link to="/">
         <Button className="flex items-center gap-3 py-4 px-10">
           <Home className="w-5 h-5" />
-          Volver al Inicio
+          Volver al inicio
         </Button>
       </Link>
     </div>

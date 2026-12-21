@@ -84,7 +84,7 @@ export default function Header() {
                 animate={{ opacity: 1 }}
                 className="text-[9px] md:text-[10px] uppercase tracking-[0.12em] text-brand-primary font-semibold hidden sm:block"
               >
-                Rescate & Adopción
+                Rescate y adopción
               </motion.span>
             )}
           </div>

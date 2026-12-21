@@ -28,7 +28,7 @@ export default function Dashboard() {
   const handleLogout = async () => {
     try {
       await authService.logout();
-      toast.success("Sesión cerrada correctamente");
+      toast.success("Sesión cerrada correctamente.");
       navigate("/");
     } catch (e) {
       toast.error("Error al cerrar sesión");
@@ -38,7 +38,7 @@ export default function Dashboard() {
   const handleDelete = async (animal) => {
     try {
       await animalService.delete(animal.id);
-      toast.success("Animal eliminado correctamente");
+      toast.success("Animal eliminado correctamente.");
       refresh();
     } catch (error) {
       console.error(error);
@@ -114,7 +114,7 @@ export default function Dashboard() {
             className="mt-auto flex items-center gap-3 p-4 text-slate-400 hover:text-red-400 font-bold transition-all"
           >
             <LogOut className="w-5 h-5" />
-            <span>Cerrar Sesión</span>
+            <span>Cerrar sesión</span>
           </button>
         </div>
       </aside>
@@ -136,14 +136,14 @@ export default function Dashboard() {
       <main className="flex-1 p-5 md:p-10 lg:p-14 w-full max-w-7xl mx-auto relative z-10">
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
           <div className="space-y-2 text-center md:text-left">
-            <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight">Panel de Control</h1>
-            <p className="text-white/70 font-medium">Gestiona tus rescatados por nombre.</p>
+            <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight">Panel de control</h1>
+            <p className="text-white/70 font-medium">Administrá las fichas de los animales rescatados.</p>
           </div>
           <button 
             onClick={() => { setEditingAnimal(null); setIsModalOpen(true); }} 
             className="hidden md:flex items-center gap-3 bg-emerald-700 text-white py-4 px-8 rounded-2xl font-black shadow-lg hover:scale-105 transition-all"
           >
-            <Plus className="w-6 h-6" /> Nuevo Animal
+            <Plus className="w-6 h-6" /> Nuevo animal
           </button>
         </header>
 
@@ -151,7 +151,7 @@ export default function Dashboard() {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-white/50 group-focus-within:text-emerald-400 transition-colors w-5 h-5" />
           <input 
             type="text" 
-            placeholder="Escribe el nombre del animal para buscar..." 
+            placeholder="Buscá por nombre del animal…" 
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-12 pr-4 py-4 bg-white/10 border border-white/20 rounded-2xl shadow-sm focus:ring-4 focus:ring-emerald-500/30 focus:border-emerald-500 outline-none transition-all font-medium text-white placeholder:text-white/50"
@@ -196,7 +196,7 @@ export default function Dashboard() {
         </button>
       </main>
 
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingAnimal ? "Editar Animal" : "Nuevo Animal"}>
+      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingAnimal ? "Editar animal" : "Nuevo animal"}>
         <AnimalForm editingAnimal={editingAnimal} onSuccess={() => { setIsModalOpen(false); refresh(); }} />
       </Modal>
     </div>

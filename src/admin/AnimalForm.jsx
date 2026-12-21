@@ -51,7 +51,7 @@ export default function AnimalForm({ editingAnimal, onSuccess }) {
     if (!files.length || loading) return;
     if (files.some((file) => !isImage(file))) return toast.error("Seleccioná únicamente imágenes.");
     if (files.length + photos.length > MAX_ANIMAL_IMAGES) {
-      return toast.warning(`Podés agregar hasta ${MAX_ANIMAL_IMAGES - photos.length} foto(s) más.`);
+      return toast.warning(`Podés agregar hasta ${MAX_ANIMAL_IMAGES - photos.length} ${MAX_ANIMAL_IMAGES - photos.length === 1 ? "foto" : "fotos"} más.`);
     }
     const additions = files.map(makePhoto);
     setPhotos((current) => [...current, ...additions].slice(0, MAX_ANIMAL_IMAGES));
@@ -89,10 +89,10 @@ export default function AnimalForm({ editingAnimal, onSuccess }) {
 
       if (editingAnimal) {
         await animalService.update(editingAnimal.id, dataToSend, entries);
-        toast.success("¡Cambios guardados con éxito! ✨");
+        toast.success("¡Cambios guardados con éxito!");
       } else {
         await animalService.create(dataToSend, entries);
-        toast.success("¡Bienvenido al refugio! 🐾");
+        toast.success("¡Ficha creada correctamente!");
         
         // Resetear formulario
         setFormData({
@@ -148,7 +148,7 @@ export default function AnimalForm({ editingAnimal, onSuccess }) {
     setLoading(true);
     try {
       await animalService.delete(editingAnimal.id);
-      toast.success("El animal ha sido quitado de la lista 🗑️");
+      toast.success("El animal fue eliminado de la lista.");
       onSuccess?.();
     } catch (error) {
       toast.error(error.message || "Error al eliminar");
@@ -210,7 +210,7 @@ export default function AnimalForm({ editingAnimal, onSuccess }) {
           <input 
             type="text" 
             required 
-            placeholder="Ej: Luna" 
+            placeholder="Ej.: Luna" 
             className={inputClasses} 
             value={formData.nombre} 
             onChange={(e) => setFormData({ ...formData, nombre: e.target.value })} 
@@ -221,7 +221,7 @@ export default function AnimalForm({ editingAnimal, onSuccess }) {
           <input 
             type="text" 
             required 
-            placeholder="Ej: 2 años" 
+            placeholder="Ej.: 2 años" 
             className={inputClasses} 
             value={formData.edad} 
             onChange={(e) => setFormData({ ...formData, edad: e.target.value })} 
@@ -252,7 +252,7 @@ export default function AnimalForm({ editingAnimal, onSuccess }) {
           required 
           rows="4" 
           maxLength={500} 
-          placeholder="Contá cómo es el animal..." 
+          placeholder="Contá cómo es el animal…" 
           className={`${inputClasses} resize-none`} 
           value={formData.descripcion} 
           onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })} 
@@ -266,7 +266,7 @@ export default function AnimalForm({ editingAnimal, onSuccess }) {
           disabled={loading} 
           className="w-full py-5 text-lg font-black flex justify-center items-center gap-3 rounded-2xl"
         >
-          {loading ? <><Loader /><span>Guardando fotos...</span></> : <><Save className="w-5 h-5" /> {editingAnimal ? "Guardar Cambios" : "Crear Ficha"}</>}
+          {loading ? <><Loader /><span>Guardando fotos…</span></> : <><Save className="w-5 h-5" /> {editingAnimal ? "Guardar cambios" : "Crear ficha"}</>}
         </Button>
         
         {editingAnimal && (
@@ -276,7 +276,7 @@ export default function AnimalForm({ editingAnimal, onSuccess }) {
             disabled={loading} 
             className="w-full py-5 text-lg font-black flex justify-center items-center gap-3 rounded-2xl bg-red-50/50 hover:bg-red-100 text-red-600 border border-red-200 transition-colors shadow-none"
           >
-            <Trash2 className="w-5 h-5" /> Eliminar Animal
+            <Trash2 className="w-5 h-5" /> Eliminar animal
           </Button>
         )}
       </div>

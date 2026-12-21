@@ -21,29 +21,29 @@ import {
 const ACTIONS = [
   {
     icon: Search,
-    title: "Rescatar y Proteger",
-    desc: "Los 365 días del año rescatamos animales en situación de abandono (cunetas, campos, basurales y zonas urbanas), madres con crías o casos críticos.",
+    title: "Rescatar y proteger",
+    desc: "Los 365 días del año rescatamos animales en situación de abandono (en cunetas, campos, basurales y zonas urbanas), madres con crías y animales en estado crítico.",
   },
   {
     icon: Scissors,
     title: "Castrar",
-    desc: "Creemos en cortar el problema de raíz. Participamos en 5 campañas masivas anuales y gestionamos turnos gratuitos en veterinarias locales.",
+    desc: "Buscamos abordar el problema de raíz. Participamos en cinco campañas masivas al año y gestionamos turnos gratuitos en veterinarias locales.",
   },
   {
     icon: Activity,
     title: "Sanar",
-    desc: "Brindamos primeros auxilios y atención veterinaria a animales heridos, enfermos o en estado crítico, asumiendo su rehabilitación.",
+    desc: "Brindamos primeros auxilios y atención veterinaria a animales heridos, enfermos o en estado crítico, y nos ocupamos de su rehabilitación.",
   },
   {
     icon: Sparkles,
-    title: "Adoptar Responsablemente",
-    desc: "Registramos cada adopción bajo compromiso de castración obligatoria para garantizar un futuro seguro y feliz.",
+    title: "Adoptar responsablemente",
+    desc: "Registramos cada adopción con el compromiso de realizar la castración obligatoria para garantizar un futuro seguro y feliz.",
   },
 ];
 
 const ABOUT_IMAGES = [
   { url: "nosotros.jpeg", alt: "Voluntarios trabajando en Armstrong" },
-  { url: "nosotros1.jpeg", alt: "Rescatados de la agrupación" },
+  { url: "nosotros1.jpeg", alt: "Animales rescatados por la agrupación" },
   { url: "nosotros6.jpeg", alt: "Labor comunitaria en Armstrong" },
   { url: "nosotros2.jpeg", alt: "Labor comunitaria en Armstrong" },
   { url: "nosotros5.jpeg", alt: "Labor comunitaria en Armstrong" },
@@ -134,7 +134,7 @@ function MassCampaigns() {
             text-[#344E41] sm:text-[24px]
           "
         >
-          Campañas de Castración Masivas
+          Campañas de castración masiva
         </h4>
 
         <p className="max-w-[360px] text-[12px] leading-[1.8] text-[#728176] sm:text-[13px]">
@@ -142,8 +142,8 @@ function MassCampaigns() {
           <strong className="font-semibold text-[#344E41]">
             5 campañas de castración masiva al año
           </strong>{" "}
-          coordinadas junto a la Municipalidad de Armstrong,
-          garantizando el acceso gratuito para toda la comunidad.
+          coordinadas junto con la Municipalidad de Armstrong para
+          garantizar el acceso gratuito a toda la comunidad.
         </p>
       </div>
 
@@ -183,7 +183,7 @@ function VeterinaryAppointments() {
             text-[#344E41] sm:text-[24px]
           "
         >
-          Turnos en Veterinarias
+          Turnos en veterinarias
         </h4>
 
         <p className="max-w-[360px] text-[12px] leading-[1.8] text-[#728176] sm:text-[13px]">
@@ -272,10 +272,10 @@ function PublicHealth() {
             sm:text-[14px]
           "
         >
-          Apostamos fuerte a la castración masiva como
-          la herramienta más efectiva para reducir el
-          abandono. No solo actuamos ante la emergencia,
-          también educamos y prevenimos.
+          Apostamos a la castración masiva como
+          herramienta fundamental para reducir el
+          abandono. No solo actuamos ante las emergencias,
+          sino que también educamos y prevenimos.
         </p>
       </div>
 
@@ -539,10 +539,7 @@ export default function About() {
               "
             >
               ¿Quiénes{" "}
-              <span className="italic text-[#8DA77A]">
-                somos
-              </span>
-              ?
+              <span className="italic text-[#8DA77A]">somos</span>?
             </h2>
 
             <p

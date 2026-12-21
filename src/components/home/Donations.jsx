@@ -11,20 +11,20 @@ const DONATION_DATA = {
 const ACTIVITIES = [
   { icon: <ShoppingBag className="w-5 h-5" />, title: "Ferias americanas", desc: "Ropa, calzado y objetos donados en excelente estado." },
   { icon: <Ticket className="w-5 h-5" />, title: "Rifas solidarias", desc: "Campañas para cubrir cirugías y gastos urgentes." },
-  { icon: <Star className="w-5 h-5" />, title: "Merchandising", desc: "Stickers y productos propios para llevar la causa." },
+  { icon: <Star className="w-5 h-5" />, title: "Productos solidarios", desc: "Stickers y productos propios para llevar la causa." },
   { icon: <Calendar className="w-5 h-5" />, title: "Eventos", desc: "Platos caseros y fiestas retro solidarias." }
 ];
 
 const CAROUSEL_IMAGES = [
   {
     url: "feria1.jpeg",
-    title: "Ferias Locales",
-    desc: "Cada compra ayuda a cubrir alimento, atención veterinaria y cuidados para los animales rescatados."
+    title: "Ferias locales",
+    desc: "Cada compra ayuda a cubrir los gastos de alimentación, atención veterinaria y cuidados de los animales rescatados."
   },
   { url: "feria.jpeg" },
   {
     url: "feria2.jpeg",
-    title: "Merchandising Solidario",
+    title: "Productos solidarios",
     desc: "Productos con propósito que colaboran directamente con el sostenimiento del refugio."
   },
   { url: "feria3.jpeg" },
@@ -32,18 +32,18 @@ const CAROUSEL_IMAGES = [
   { url: "merch.jpeg" },
   {
     url: "feria5.jpeg",
-    title: "Eventos Benéficos",
+    title: "Eventos benéficos",
     desc: "Espacios de encuentro donde la comunidad se une para ayudar a nuestros rescatados."
   },
   {
     url: "feriaamericana.jpeg",
-    title: "Feria Americana",
+    title: "Feria americana",
     desc: "Ropa y artículos con una segunda oportunidad que generan recursos para seguir rescatando vidas."
   },
   { url: "feriaamericana1.jpeg" },
   {
     url: "retro.jpeg",
-    title: "Fiesta Retro",
+    title: "Fiesta retro",
     desc: "Una noche de música, diversión y solidaridad para apoyar nuestra misión."
   }
 ];
@@ -81,7 +81,7 @@ export default function Donations() {
           </div>
           <h2 className="text-3xl md:text-5xl font-serif font-bold">¿Cómo sostenemos los rescates?</h2>
           <p className="text-lg md:text-xl text-brand-bg/80 max-w-2xl mx-auto">
-            Nuestro trabajo es voluntario. Todo lo recaudado se destina a atención médica y alimento los 365 días del año.
+            Nuestro trabajo es voluntario. Todo lo recaudado se destina a la atención veterinaria y a la alimentación de los animales durante todo el año.
           </p>
         </motion.div>
 
@@ -140,7 +140,7 @@ export default function Donations() {
               <Package className="w-8 h-8 mx-auto mb-3 text-brand-bg" />
               <h4 className="font-bold mb-1">Donaciones materiales</h4>
               <p className="text-xs text-brand-bg/80 leading-snug">
-                Chalecos, frazadas, cuchas, alimento o ropa para ferias (en buen estado).
+                Chalecos, frazadas, cuchas, alimento o ropa en buen estado para las ferias.
               </p>
             </div>
 

@@ -47,8 +47,8 @@ export default function Home() {
     <div className="public-site min-h-screen selection:bg-brand-primary selection:text-white">
       {/* Definimos el título global aquí */}
       <Helmet>
-        <title>Como Perros & Gatos | Rescate y Adopción Responsable</title>
-        <meta name="description" content="Encuentra a tu compañero ideal. Adoptar es salvar una vida. Conoce a nuestros animalitos rescatados." />
+        <title>Como Perros & Gatos | Rescate y adopción responsable</title>
+        <meta name="description" content="Encontrá a tu compañero ideal. Adoptar es salvar una vida. Conocé a nuestros animales rescatados." />
       </Helmet>
 
       <Header />

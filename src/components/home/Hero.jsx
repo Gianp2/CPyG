@@ -18,7 +18,7 @@ export default function Hero() {
             
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/75 border border-brand-secondary/35 rounded-full text-brand-dark text-[10px] sm:text-xs font-semibold uppercase tracking-[0.12em] mb-5">
               <HeartPulse className="w-4 h-4" />
-              <span>Protectora Animal Armstrong</span>
+              <span>Protectora de animales de Armstrong</span>
             </div>
 
             <h1 className="text-[clamp(2.5rem,6vw,4.5rem)] font-serif text-brand-dark leading-[1.12] mb-5">
@@ -81,7 +81,7 @@ export default function Hero() {
               <div className="p-1.5 bg-brand-secondary/20 text-brand-primary rounded-lg">
                 <Users className="w-4 h-4" />
               </div>
-              <span className="text-xs font-bold text-slate-700">Nuestro Equipo</span>
+              <span className="text-xs font-bold text-slate-700">Nuestro equipo</span>
             </div>
           </div>
         </div>

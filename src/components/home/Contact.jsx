@@ -14,7 +14,7 @@ import { toast } from "sonner";
 const PHONE_METHODS = [
   {
     icon: <MessageCircle className="w-6 h-6" />,
-    label: "WhatsApp Voluntarios",
+    label: "WhatsApp de voluntarios",
     value: "+54 9 3471 34-6672",
     href: "https://wa.me/5493471346672",
     bg: "bg-[#FAEDCD]/50",
@@ -55,7 +55,7 @@ const SOCIAL_METHODS = [
 
 export default function Contact() {
   const handleContactClick = (label) => {
-    toast.success(`Abriendo ${label}`, {
+    toast.success(`Abriendo ${label}…`, {
       description: "¡Gracias por ponerte en contacto con nosotros!",
       icon: <Heart className="w-4 h-4 text-red-500 fill-red-500" />,
       duration: 3000,
@@ -80,7 +80,7 @@ export default function Contact() {
           <h2 className="text-3xl md:text-6xl font-serif text-brand-dark mb-4 md:mb-6 tracking-tight leading-tight">
             ¡Estamos a un{" "}
             <span className="relative inline-block">
-              <span className="relative z-10 italic text-brand-primary">click</span>
+              <span className="relative z-10 italic text-brand-primary">clic</span>
               <svg
                 className="absolute -bottom-1 md:-bottom-2 left-0 w-full h-2 md:h-3 text-brand-secondary/40 z-0"
                 viewBox="0 0 100 12"
@@ -143,10 +143,10 @@ export default function Contact() {
             </div>
           </div>
 
-          {/* Bloque de Redes Sociales */}
+          {/* Bloque de Redes sociales */}
           <div className="space-y-4 max-w-4xl mx-auto">
             <span className="block text-center text-[11px] md:text-xs font-bold tracking-widest text-slate-400 uppercase">
-              Redes Sociales
+              Redes sociales
             </span>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
               {SOCIAL_METHODS.map((method, i) => (
@@ -214,8 +214,7 @@ export default function Contact() {
                 con redes de voluntarios y hogares de tránsito en{" "}
                 <span className="text-slate-700 font-bold underline decoration-brand-secondary/30">
                   Armstrong
-                </span>
-                .
+                </span>.
               </p>
             </div>
           </div>

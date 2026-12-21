@@ -297,7 +297,7 @@ function Requirements() {
                         sm:text-[29px]
                       "
                     >
-                      Un compromiso para toda la vida.
+                      Un compromiso para toda la vida
                     </h3>
 
                     <p
@@ -503,7 +503,7 @@ function Requirements() {
 
                       <div className="grid gap-2.5 sm:grid-cols-2">
                         {[
-                          "Turnos en Veterinaria El Estribo, San Jorge o El Palenque.",
+                          "Turnos en las veterinarias El Estribo, San Jorge o El Palenque.",
                           "Castraciones gratuitas para perros y gatos.",
                           "Disponibilidad en jornadas masivas.",
                         ].map((item) => (
@@ -774,8 +774,7 @@ export default function Animals() {
               lg:text-[55px]
             "
           >
-            Ellos esperan por vos
-            <span className="text-[#A3B18A]">.</span>
+            Ellos esperan por vos<span className="text-[#A3B18A]">.</span>
           </h2>
 
           <p
@@ -972,7 +971,7 @@ export default function Animals() {
               "
             >
               {loading
-                ? "Buscando compañeros..."
+                ? "Buscando compañeros…"
                 : filteredAnimals.length === 1
                 ? "1 compañero para conocer"
                 : `${filteredAnimals.length} compañeros para conocer`}

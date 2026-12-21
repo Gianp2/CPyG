@@ -44,16 +44,16 @@ function AnimalCard({ animal }) {
   const stepImage = (step) => setImageIndex((index) => (index + step + images.length) % images.length);
 
   const whatsappLink = `https://wa.me/5493471347911?text=${encodeURIComponent(
-    `Hola, me interesa adoptar a "${nombre}"\n\n` +
+    `¡Hola! Me interesa adoptar a "${nombre}".\n\n` +
       `FORMULARIO DE ADOPCIÓN RESPONSABLE\n` +
       `Necesitamos que nos envíes estos datos:\n\n` +
-      `Nombre y Apellido:\n` +
-      `Dirección y Localidad:\n` +
-      `Celular o Redes de Contacto:\n\n` +
+      `Nombre y apellido:\n` +
+      `Dirección y localidad:\n` +
+      `Celular o redes de contacto:\n\n` +
       `Sobre el cuidado del animal:\n` +
-      `¿Tenés otros animales? Cantidad, qué son y si están castrados.\n` +
+      `¿Tenés otros animales? Indicá cuántos, de qué especie y si están castrados.\n` +
       `¿Tu patio está cerrado?\n` +
-      `En días de frío o calor, ¿los tendrías adentro o con comodidades?\n` +
+      `En días de frío o calor, ¿los tendrías dentro de casa o en un lugar adecuado y protegido?\n` +
       `¿Brindarías atención veterinaria cuando lo necesite?`
   )}`;
 
