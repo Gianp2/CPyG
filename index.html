@@ -23,14 +23,128 @@
     <link rel="preconnect" href="https://firestore.googleapis.com" />
     <link rel="preconnect" href="https://images.unsplash.com" />
 
-    <link 
-      rel="preload" 
-      as="image" 
-      href="https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=800&q=70" 
-      fetchpriority="high"
-    />
+    <link rel="preload" as="image" href="/hero.jpeg" fetchpriority="high" />
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+      /* El loader se dibuja desde el HTML inicial, antes de que React se monte. */
+      #site-startup { display: none; }
+      html[data-startup="loading"] { overflow: hidden; }
+      html[data-startup="loading"] #site-startup,
+      html[data-startup="leaving"] #site-startup {
+        position: fixed;
+        inset: 0;
+        z-index: 100000;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        color: #f9f8f3;
+        background: radial-gradient(ellipse at 50% 40%, #48664f 0%, #344e41 53%, #293e34 100%);
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 540ms cubic-bezier(.22,.61,.36,1), visibility 540ms;
+      }
+      html[data-startup="leaving"] #site-startup {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .startup-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 17px;
+        padding: 24px;
+        text-align: center;
+        transition: transform 540ms cubic-bezier(.22,.61,.36,1), opacity 420ms ease;
+      }
+      html[data-startup="leaving"] .startup-content {
+        opacity: 0;
+        transform: translateY(-7px) scale(.97);
+      }
+      .startup-logo {
+        box-sizing: border-box;
+        display: grid;
+        place-items: center;
+        width: clamp(92px, 24vw, 122px);
+        aspect-ratio: 1;
+        padding: 10px;
+        border: 1px solid rgba(255,255,255,.55);
+        border-radius: 29%;
+        background: #f9f8f3;
+        box-shadow: 0 12px 40px rgba(15,30,23,.20);
+        animation: startup-logo-in 450ms ease-out both;
+      }
+      .startup-logo img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        mix-blend-mode: multiply;
+        border-radius: 20%;
+      }
+      .startup-title {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(21px, 5vw, 28px);
+        font-weight: 600;
+        letter-spacing: -.45px;
+        line-height: 1.15;
+      }
+      .startup-track {
+        width: 86px;
+        height: 3px;
+        margin-top: 5px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: rgba(233,237,201,.18);
+      }
+      .startup-track::after {
+        content: "";
+        display: block;
+        width: 44%;
+        height: 100%;
+        border-radius: inherit;
+        background: #e9edc9;
+        animation: startup-progress 1.35s cubic-bezier(.4,0,.2,1) infinite;
+      }
+      @keyframes startup-logo-in { from { opacity:0; transform: translateY(5px) scale(.96); } to { opacity:1; transform: none; } }
+      @keyframes startup-progress { from { transform: translateX(-110%); } to { transform: translateX(245%); } }
+      @media (prefers-reduced-motion: reduce) {
+        html[data-startup] #site-startup, .startup-content { transition-duration: 0ms; }
+        .startup-logo, .startup-track::after { animation: none; }
+        .startup-track::after { width: 100%; opacity: .65; }
+      }
+    </style>
+    <script>
+      (() => {
+        if (location.pathname !== "/") return;
+        const root = document.documentElement;
+        root.dataset.startup = "loading";
+        let finished = false;
+        let watchdog;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(watchdog);
+          root.dataset.startup = "leaving";
+          const app = document.getElementById("root");
+          if (app) {
+            app.inert = false;
+            app.removeAttribute("aria-busy");
+          }
+          const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          setTimeout(() => {
+            document.getElementById("site-startup")?.remove();
+            delete root.dataset.startup;
+          }, reduceMotion ? 0 : 560);
+        };
+        window.addEventListener("cpyg:home-ready", finish, { once: true });
+        // Nunca dejamos la portada tapada si una imagen o un recurso falla.
+        watchdog = setTimeout(finish, 7500);
+      })();
+    </script>
   </head>
 
   <body>
@@ -38,7 +152,21 @@
       Saltar al contenido principal
     </a>
 
+    <div id="site-startup" role="status" aria-label="Cargando Como Perros y Gatos">
+      <div class="startup-content" aria-hidden="true">
+        <div class="startup-logo"><img src="/src/img/logo.jpg" alt="" width="100" height="100" fetchpriority="high" /></div>
+        <p class="startup-title">Como Perros &amp; Gatos</p>
+        <div class="startup-track"></div>
+      </div>
+    </div>
     <div id="root"></div>
+    <script>
+      if (document.documentElement.dataset.startup === "loading") {
+        const app = document.getElementById("root");
+        app.inert = true;
+        app.setAttribute("aria-busy", "true");
+      }
+    </script>
 
     <script type="module" src="/src/main.tsx"></script>
   </body>
