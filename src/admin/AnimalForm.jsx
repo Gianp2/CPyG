@@ -1,10 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { animalService } from "../services/animalService";
-import Button from "../components/ui/Button";
-import Loader from "../components/ui/Loader";
-import { Save, Trash2, AlertCircle, Star, RefreshCw, X, Plus } from "lucide-react";
+import { Save, AlertCircle, Star, RefreshCw, X, Plus, Eye, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { getAnimalImages, MAX_ANIMAL_IMAGES } from "../utils/animalImages";
+import { normalizeAnimalStatus } from "../utils/animalStatus";
 
 function PhotoPreview({ photo, index }) {
   const [preview, setPreview] = useState(photo.url || "");
@@ -18,18 +17,23 @@ function PhotoPreview({ photo, index }) {
 }
 
 const initialForm = (animal) => ({
-  nombre: animal?.nombre || "",
-  edad: animal?.edad || "",
+  nombre: String(animal?.nombre ?? ""),
+  edad: String(animal?.edad ?? ""),
   tamaño: animal?.tamaño || "Mediano",
-  descripcion: animal?.descripcion || "",
-  estado: animal?.estado || "disponible",
+  descripcion: String(animal?.descripcion ?? ""),
+  estado: normalizeAnimalStatus(animal?.estado),
+  sexo: animal?.sexo || "",
 });
 const existingPhotos = (animal) => getAnimalImages(animal).map((url) => ({ id: `existing:${url}`, url }));
 
-export default function AnimalForm({ editingAnimal, onSuccess }) {
+export default function AnimalForm({ editingAnimal, onSuccess, onCancel, onBusyChange }) {
   const [formData, setFormData] = useState(() => initialForm(editingAnimal));
   const [photos, setPhotos] = useState(() => existingPhotos(editingAnimal));
   const [loading, setLoading] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
+  const savingRef = useRef(false);
+  const previewRef = useRef(null);
+  useEffect(() => { if (showPreview) previewRef.current?.scrollIntoView({ block: "start", behavior: "auto" }); }, [showPreview]);
   const fileInputRef = useRef(null);
   const replaceInputRef = useRef(null);
   const replaceIdRef = useRef(null);
@@ -75,6 +79,10 @@ export default function AnimalForm({ editingAnimal, onSuccess }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (savingRef.current) return;
+    if (!formData.nombre.trim() || !formData.edad.trim() || !formData.descripcion.trim()) {
+      return toast.warning("Completá el nombre, la edad y la descripción.");
+    }
     if (!photos.length) {
       return toast.warning("Atención", {
         description: "Es obligatorio subir una foto del animal.",
@@ -82,9 +90,11 @@ export default function AnimalForm({ editingAnimal, onSuccess }) {
       });
     }
 
+    savingRef.current = true;
     setLoading(true);
+    onBusyChange?.(true);
     try {
-      const dataToSend = { ...formData };
+      const dataToSend = { ...formData, nombre: formData.nombre.trim(), edad: formData.edad.trim(), descripcion: formData.descripcion.trim() };
       const entries = photos.map(({ file, url }) => file ? { file } : { url });
 
       if (editingAnimal) {
@@ -101,6 +111,7 @@ export default function AnimalForm({ editingAnimal, onSuccess }) {
           tamaño: "Mediano",
           descripcion: "",
           estado: "disponible",
+          sexo: "",
         });
         setPhotos([]);
         if (fileInputRef.current) fileInputRef.current.value = "";
@@ -109,63 +120,22 @@ export default function AnimalForm({ editingAnimal, onSuccess }) {
     } catch (error) {
       toast.error(error.message || "Error inesperado");
     } finally {
+      savingRef.current = false;
       setLoading(false);
-    }
-  };
-
-  const handleDelete = () => {
-    if (!editingAnimal) return;
-    toast.custom((t) => (
-      <div className="bg-white border border-slate-200 p-6 rounded-[2rem] shadow-2xl flex flex-col gap-4 min-w-[320px]">
-        <div className="flex items-start gap-4">
-          <div className="bg-red-100 p-3 rounded-2xl">
-            <Trash2 className="w-6 h-6 text-red-600" />
-          </div>
-          <div className="flex-1">
-            <h3 className="font-black text-slate-900 text-lg">¿Borrar a {editingAnimal.nombre}?</h3>
-            <p className="text-slate-500 text-sm leading-relaxed">Esta acción eliminará permanentemente la ficha.</p>
-          </div>
-        </div>
-        <div className="flex gap-3 mt-2">
-          <button 
-            onClick={() => { toast.dismiss(t); confirmDeletion(); }} 
-            className="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl transition-colors"
-          >
-            Sí, eliminar
-          </button>
-          <button 
-            onClick={() => toast.dismiss(t)} 
-            className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-3 rounded-xl transition-colors"
-          >
-            No, volver
-          </button>
-        </div>
-      </div>
-    ), { duration: 6000 });
-  };
-
-  const confirmDeletion = async () => {
-    setLoading(true);
-    try {
-      await animalService.delete(editingAnimal.id);
-      toast.success("El animal fue eliminado de la lista.");
-      onSuccess?.();
-    } catch (error) {
-      toast.error(error.message || "Error al eliminar");
-    } finally {
-      setLoading(false);
+      onBusyChange?.(false);
     }
   };
 
   const inputClasses =
-    "w-full px-4 md:px-6 py-3 md:py-4 bg-white/80 backdrop-blur-md rounded-2xl border border-brand-accent/30 outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all placeholder:text-slate-400 text-slate-900 shadow-sm";
+    "w-full min-h-11 rounded-xl border border-brand-border bg-white px-3.5 py-2.5 text-brand-dark outline-none transition-colors placeholder:text-[#9AA49A] focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15";
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
+    <form onSubmit={handleSubmit} lang="es-AR" className="text-brand-dark">
+      <div className="space-y-6 p-4 sm:p-6">
       {/* Galería de fotos */}
-      <fieldset disabled={loading} className="space-y-3 min-w-0">
-        <legend className="text-xs font-black uppercase tracking-widest text-slate-500">Fotos del animal</legend>
-        <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+      <fieldset disabled={loading} className="min-w-0 space-y-3">
+        <legend className="text-sm font-semibold text-brand-dark">Fotos del animal</legend>
+        <div className="flex items-center justify-between gap-2 text-xs text-[#6E7E70]">
           <span>La primera foto será la portada.</span>
           <span className="shrink-0 font-semibold text-brand-primary">{photos.length}/{MAX_ANIMAL_IMAGES}</span>
         </div>
@@ -203,83 +173,73 @@ export default function AnimalForm({ editingAnimal, onSuccess }) {
         </div>
       </fieldset>
 
-      {/* Nombre y Edad */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-        <div className="space-y-2">
-          <label className="text-xs font-black uppercase tracking-widest text-slate-400 pl-4">Nombre</label>
-          <input 
-            type="text" 
-            required 
-            placeholder="Ej.: Luna" 
-            className={inputClasses} 
-            value={formData.nombre} 
-            onChange={(e) => setFormData({ ...formData, nombre: e.target.value })} 
-          />
+      <fieldset disabled={loading} className="space-y-4 min-w-0">
+        <legend className="mb-3 text-sm font-semibold">Información del animal</legend>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+          <label className="block space-y-1.5 text-sm font-medium">
+            Nombre
+            <input type="text" required maxLength={80} placeholder="Ej.: Luna" className={inputClasses} value={formData.nombre} onChange={(e) => setFormData({ ...formData, nombre: e.target.value })} />
+          </label>
+          <label className="block space-y-1.5 text-sm font-medium">
+            Edad
+            <input type="text" required maxLength={60} placeholder="Ej.: 2 años" className={inputClasses} value={formData.edad} onChange={(e) => setFormData({ ...formData, edad: e.target.value })} />
+          </label>
+          <label className="block space-y-1.5 text-sm font-medium">
+            Tamaño
+            <select className={inputClasses} value={formData.tamaño} onChange={(e) => setFormData({ ...formData, tamaño: e.target.value })}>
+              {["Pequeño", "Mediano", "Grande"].map(value => <option key={value}>{value}</option>)}
+              {!["Pequeño", "Mediano", "Grande"].includes(formData.tamaño) && <option>{formData.tamaño}</option>}
+            </select>
+          </label>
+          <label className="block space-y-1.5 text-sm font-medium">
+            Sexo
+            <select className={inputClasses} value={formData.sexo} onChange={(e) => setFormData({ ...formData, sexo: e.target.value })}>
+              <option value="">Sin especificar</option>
+              <option value="Macho">Macho</option><option value="Hembra">Hembra</option>
+              {formData.sexo && !["Macho", "Hembra"].includes(formData.sexo) && <option>{formData.sexo}</option>}
+            </select>
+          </label>
         </div>
-        <div className="space-y-2">
-          <label className="text-xs font-black uppercase tracking-widest text-slate-400 pl-4">Edad</label>
-          <input 
-            type="text" 
-            required 
-            placeholder="Ej.: 2 años" 
-            className={inputClasses} 
-            value={formData.edad} 
-            onChange={(e) => setFormData({ ...formData, edad: e.target.value })} 
-          />
-        </div>
-      </div>
-
-      {/* Tamaño */}
-      <div className="flex justify-center">
-        <div className="w-full max-w-md space-y-2">
-          <label className="text-xs font-black uppercase tracking-widest text-slate-400 pl-4">Tamaño</label>
-          <select 
-            className={inputClasses} 
-            value={formData.tamaño} 
-            onChange={(e) => setFormData({ ...formData, tamaño: e.target.value })}
-          >
-            <option value="Pequeño">Pequeño</option>
-            <option value="Mediano">Mediano</option>
-            <option value="Grande">Grande</option>
+        <label className="block space-y-1.5 text-sm font-medium">
+          Estado de adopción
+          <select className={inputClasses} value={formData.estado} onChange={(e) => setFormData({ ...formData, estado: e.target.value })}>
+            <option value="disponible">En adopción (visible en la web)</option>
+            <option value="adoptado">Adoptado (no visible en la web)</option>
           </select>
+        </label>
+        <label className="block space-y-1.5 text-sm font-medium">
+          Descripción
+          <textarea required rows={4} maxLength={Math.max(500, String(editingAnimal?.descripcion ?? "").length)} spellCheck lang="es-AR" placeholder="Contá cómo es el animal, qué cuidados necesita y cómo se lleva con otros animales…" className={`${inputClasses} resize-y`} value={formData.descripcion} onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })} />
+          <span className="flex justify-between gap-2 text-xs font-normal text-[#758478]"><span>Revisá las sugerencias del corrector del teclado.</span><span className="shrink-0 tabular-nums">{formData.descripcion.length}/{Math.max(500, String(editingAnimal?.descripcion ?? "").length)}</span></span>
+        </label>
+      </fieldset>
+
+      {showPreview && (
+        <div ref={previewRef} className="rounded-2xl border border-brand-border bg-[#F1F4ED] p-4">
+          <h3 className="mb-3 font-sans text-sm font-semibold">Vista previa de la ficha</h3>
+          <article className="mx-auto max-w-xs overflow-hidden rounded-2xl border border-brand-border bg-white shadow-sm">
+            <div className="relative aspect-[4/3] bg-[#E8EEE5]">
+              {photos.length > 0 && <PhotoPreview photo={photos[0]} index={0} />}
+              {formData.edad && <span className="absolute bottom-3 left-3 rounded-full bg-brand-dark/90 px-3 py-1 text-xs font-medium text-white">{formData.edad}</span>}
+            </div>
+            <div className="space-y-2 p-4">
+              <h4 className="break-words text-xl font-semibold">{formData.nombre || "Nombre del animal"}</h4>
+              <p className="whitespace-pre-line break-words text-sm text-[#657369]">{formData.descripcion || "Descripción del animal"}</p>
+              <p className="text-xs font-medium text-brand-primary">{[formData.sexo, formData.tamaño].filter(Boolean).join(" · ")}</p>
+            </div>
+          </article>
         </div>
+      )}
       </div>
-
-      {/* Descripción */}
-      <div className="space-y-2">
-        <label className="text-xs font-black uppercase tracking-widest text-slate-400 pl-4">Personalidad</label>
-        <textarea 
-          required 
-          rows="4" 
-          maxLength={500} 
-          placeholder="Contá cómo es el animal…" 
-          className={`${inputClasses} resize-none`} 
-          value={formData.descripcion} 
-          onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })} 
-        />
-      </div>
-
-      {/* Botones */}
-      <div className="flex flex-col gap-4">
-        <Button 
-          type="submit" 
-          disabled={loading} 
-          className="w-full py-5 text-lg font-black flex justify-center items-center gap-3 rounded-2xl"
-        >
-          {loading ? <><Loader /><span>Guardando fotos…</span></> : <><Save className="w-5 h-5" /> {editingAnimal ? "Guardar cambios" : "Crear ficha"}</>}
-        </Button>
-        
-        {editingAnimal && (
-          <Button 
-            type="button" 
-            onClick={handleDelete} 
-            disabled={loading} 
-            className="w-full py-5 text-lg font-black flex justify-center items-center gap-3 rounded-2xl bg-red-50/50 hover:bg-red-100 text-red-600 border border-red-200 transition-colors shadow-none"
-          >
-            <Trash2 className="w-5 h-5" /> Eliminar animal
-          </Button>
-        )}
-      </div>
+      <footer className="sticky bottom-0 z-10 border-t border-brand-border bg-[#FDFEFC]/95 p-4 backdrop-blur-md sm:px-6">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+          <button type="button" disabled={loading} onClick={() => setShowPreview((value) => !value)} aria-expanded={showPreview} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand-border bg-white px-3 text-sm font-semibold hover:bg-brand-light/30 disabled:opacity-50"><Eye size={17} />{showPreview ? "Ocultar vista" : "Vista previa"}</button>
+          <button type="button" disabled={loading} onClick={onCancel} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-brand-border bg-white px-3 text-sm font-semibold hover:bg-brand-light/30 disabled:opacity-50">Cancelar</button>
+          <button type="submit" disabled={loading} className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-dark px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-primary disabled:opacity-60">
+            {loading ? <><LoaderCircle size={19} className="animate-spin" /> Guardando…</> : <><Save size={18} />{editingAnimal ? "Guardar cambios" : "Crear ficha"}</>}
+          </button>
+        </div>
+      </footer>
     </form>
   );
 }

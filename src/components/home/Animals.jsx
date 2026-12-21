@@ -2,6 +2,7 @@
 import { useMemo, useState, useEffect, useRef, useId } from "react";
 import { createPortal } from "react-dom";
 import useAnimals from "../../hooks/useAnimals";
+import { isAvailable, normalizeSearch } from "../../utils/animalStatus";
 import AnimalCard from "./AnimalCard";
 import AnimalSkeleton from "../ui/AnimalSkeleton";
 
@@ -671,7 +672,7 @@ function EmptyAnimals({ hasFilters, onReset }) {
 ========================================= */
 
 export default function Animals() {
-  const { animals, loading } = useAnimals();
+  const { animals, loading, error, refresh } = useAnimals();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [filterSize, setFilterSize] = useState(null);
@@ -679,19 +680,18 @@ export default function Animals() {
   const safeAnimals = Array.isArray(animals) ? animals : [];
 
   const filteredAnimals = useMemo(() => {
-    const search = searchTerm.trim().toLocaleLowerCase("es-AR");
+    const search = normalizeSearch(searchTerm);
 
     return safeAnimals.filter((animal) => {
-      const name = String(animal.nombre || "")
-        .toLocaleLowerCase("es-AR");
+      const name = normalizeSearch(animal.nombre);
 
       const matchesSearch = name.includes(search);
 
       const matchesSize =
         filterSize === null ||
-        animal.tamaño === filterSize;
+        normalizeSearch(animal.tamaño) === normalizeSearch(filterSize);
 
-      return matchesSearch && matchesSize;
+      return isAvailable(animal) && matchesSearch && matchesSize;
     });
   }, [safeAnimals, searchTerm, filterSize]);
 
@@ -972,6 +972,7 @@ export default function Animals() {
             >
               {loading
                 ? "Buscando compañeros…"
+                : error ? "Listado no disponible"
                 : filteredAnimals.length === 1
                 ? "1 compañero para conocer"
                 : `${filteredAnimals.length} compañeros para conocer`}
@@ -997,7 +998,12 @@ export default function Animals() {
         {/* =============================
             SIN RESULTADOS
         ============================= */}
-        {!loading && filteredAnimals.length === 0 ? (
+        {!loading && error ? (
+          <div role="alert" className="mx-auto max-w-md rounded-2xl border border-brand-border bg-white p-6 text-center">
+            <p className="text-sm font-medium text-brand-dark">No pudimos cargar los animales. Volvé a intentarlo.</p>
+            <button type="button" onClick={refresh} className="mt-4 rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white">Reintentar</button>
+          </div>
+        ) : !loading && filteredAnimals.length === 0 ? (
           <EmptyAnimals
             hasFilters={hasFilters}
             onReset={resetFilters}

@@ -1,39 +1,65 @@
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 
-export default function Modal({ isOpen, onClose, title, children }) {
-  return (
+export default function Modal({ isOpen, onClose, title, children, busy = false }) {
+  const titleId = useId();
+  const dialogRef = useRef(null);
+  const closeRef = useRef(null);
+  const closeHandler = useRef(onClose);
+  const busyRef = useRef(busy);
+  closeHandler.current = onClose;
+  busyRef.current = busy;
+  const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus({ preventScroll: true });
+
+    const onKey = (event) => {
+      if (event.key === "Escape" && !busyRef.current) {
+        event.preventDefault();
+        closeHandler.current?.();
+      }
+      if (event.key !== "Tab") return;
+      const focusable = [...(dialogRef.current?.querySelectorAll("button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex='0']") || [])]
+        .filter((element) => element.getClientRects().length > 0);
+      if (!focusable.length) {
+        event.preventDefault();
+        dialogRef.current?.focus();
+        return;
+      }
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      if (!dialogRef.current?.contains(document.activeElement) || (event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus?.({ preventScroll: true });
+    };
+  }, [isOpen]);
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60]"
-          />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-white rounded-3xl shadow-2xl z-[70] overflow-hidden"
-          >
-            <div className="px-8 py-6 border-b border-brand-accent flex justify-between items-center bg-brand-beige/30">
-              <h3 className="text-xl font-semibold text-slate-800 tracking-tight">{title}</h3>
-              <button 
-                onClick={onClose}
-                className="p-2 hover:bg-white rounded-full transition-colors"
-              >
-                <X className="w-5 h-5 text-slate-500" />
-              </button>
-            </div>
-            <div className="p-8 max-h-[80vh] overflow-y-auto">
-              {children}
-            </div>
-          </motion.div>
-        </>
+        <motion.div key="admin-modal" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : 0.18 }} onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }} className="fixed inset-0 z-[100] flex items-center justify-center bg-[#142219]/65 p-2 backdrop-blur-sm sm:p-5">
+          <motion.section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} initial={reducedMotion ? false : { opacity: 0, y: 10, scale: .985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : .22 }} className="flex w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-[#FDFEFC] shadow-2xl sm:rounded-3xl" style={{ maxHeight: "calc(100dvh - 16px)" }}>
+            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-brand-border bg-white px-4 py-4 sm:px-6 sm:py-5">
+              <h2 id={titleId} className="font-serif text-xl font-semibold tracking-tight text-brand-dark sm:text-2xl">{title}</h2>
+              <button ref={closeRef} type="button" onClick={onClose} disabled={busy} aria-label="Cerrar formulario" className="flex h-10 w-10 items-center justify-center rounded-xl border border-brand-border text-brand-dark hover:bg-brand-light/40 disabled:opacity-40"><X size={20} /></button>
+            </header>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
+          </motion.section>
+        </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>, document.body
   );
 }
