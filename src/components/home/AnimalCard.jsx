@@ -117,11 +117,11 @@ function AnimalCard({ animal }) {
       <article
         className="
           group relative flex h-full min-w-0 flex-col overflow-hidden
-          rounded-[22px] border border-[#E4E9E1] bg-white
+          rounded-[20px] sm:rounded-[22px] border border-[#E4E9E1] bg-white
           shadow-[0_4px_20px_rgba(52,78,65,0.05)]
           transition-all duration-300
           hover:-translate-y-1 hover:border-[#A3B18A]/70
-          hover:shadow-[0_14px_38px_rgba(52,78,65,0.12)]
+          hover:shadow-[0_10px_28px_rgba(52,78,65,0.10)]
         "
       >
         {/* Imagen */}
@@ -139,7 +139,7 @@ function AnimalCard({ animal }) {
           {animal?.edad && (
             <div
               className="
-                absolute bottom-3 left-3 rounded-full bg-[#344E41]/85
+                absolute bottom-3 left-3 rounded-full bg-[#344E41]/95
                 px-3 py-1.5 text-[11px] font-medium text-white
                 backdrop-blur-md sm:bottom-4 sm:left-4 sm:text-xs
               "
@@ -171,7 +171,7 @@ function AnimalCard({ animal }) {
           <p
             className="
               mb-4 line-clamp-3 flex-1 text-[12px] leading-relaxed
-              text-[#758078] sm:text-[14px]
+              text-[#5F6D63] sm:text-[14px]
             "
           >
             {descripcion}
@@ -203,7 +203,7 @@ function AnimalCard({ animal }) {
             onClick={() => setIsModalOpen(true)}
             className="
               group/btn mt-auto flex w-full items-center justify-center gap-2
-              rounded-xl bg-[#588157] px-3 py-3 text-[12px] font-semibold text-white
+              min-h-11 rounded-xl bg-[#588157] px-2.5 py-3 text-[12px] font-semibold text-white
               transition-all duration-300 hover:bg-[#344E41] active:scale-[0.98]
               sm:rounded-2xl sm:py-3.5 sm:text-sm
             "

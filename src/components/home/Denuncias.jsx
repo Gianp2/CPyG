@@ -10,22 +10,22 @@ export default function Denuncias() {
   };
 
   return (
-    <section className="max-w-5xl mx-auto mt-20 mb-10 px-4" aria-label="Sección de denuncias">
-      <div className="bg-white border border-brand-primary/20 rounded-3xl p-8 md:p-10 shadow-sm hover:shadow-md transition-all">
+    <section id="denuncias" className="max-w-5xl mx-auto mt-12 md:mt-20 mb-12 px-4 sm:px-6" aria-label="Sección de denuncias">
+      <div className="bg-white border border-brand-primary/20 rounded-3xl p-5 sm:p-8 md:p-10 shadow-[0_6px_24px_rgba(52,78,65,0.06)]">
         
         {/* Cabecera */}
-        <div className="flex items-start gap-4 mb-8">
-          <div className="p-4 bg-brand-primary/10 rounded-2xl text-brand-primary shrink-0">
-            <AlertCircle className="w-8 h-8" />
+        <div className="flex items-start gap-3 sm:gap-4 mb-6 sm:mb-8">
+          <div className="p-3 sm:p-4 bg-brand-primary/10 rounded-2xl text-brand-primary shrink-0">
+            <AlertCircle className="w-6 h-6 sm:w-8 sm:h-8" />
           </div>
           <div>
-            <h4 className="text-2xl font-bold text-brand-dark">{config.title}</h4>
+            <h4 className="text-xl sm:text-2xl font-bold text-brand-dark">{config.title}</h4>
             <p className="text-slate-600 mt-2">{config.description}</p>
           </div>
         </div>
 
         {/* Info importante */}
-        <div className="bg-amber-50/50 rounded-2xl p-6 border border-amber-100 mb-10">
+        <div className="bg-amber-50/50 rounded-2xl p-4 sm:p-6 border border-amber-100 mb-6 sm:mb-8">
           <p className="text-sm text-amber-900 leading-relaxed">
             <span className="font-bold block mb-2">⚠︎ Importante:</span>
             El formulario sirve para registrar casos y ayudar dentro de nuestras posibilidades. 
@@ -54,7 +54,7 @@ export default function Denuncias() {
             href={config.formUrl}
             target="_blank" 
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-3 px-10 py-4 bg-brand-primary text-white rounded-2xl font-bold hover:bg-brand-dark transition-all shadow-lg hover:shadow-xl text-lg"
+            className="inline-flex items-center justify-center gap-3 w-full sm:w-auto px-5 sm:px-8 py-3.5 bg-brand-primary text-white rounded-2xl font-bold hover:bg-brand-dark transition-all shadow-sm hover:shadow-md text-base"
           >
             <ExternalLink className="w-5 h-5" />
             {config.buttonText}

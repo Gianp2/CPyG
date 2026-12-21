@@ -13,7 +13,7 @@ const Denuncias = lazy(() => import("../components/home/Denuncias")); // ← Nue
 
 export default function Home() {
   return (
-    <div className="min-h-screen selection:bg-brand-primary selection:text-white">
+    <div className="public-site min-h-screen selection:bg-brand-primary selection:text-white">
       {/* Definimos el título global aquí */}
       <Helmet>
         <title>Como Perros & Gatos | Rescate y Adopción Responsable</title>

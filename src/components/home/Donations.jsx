@@ -67,14 +67,14 @@ export default function Donations() {
   };
 
   return (
-    <section id="donations" className="py-20 bg-brand-moss relative overflow-x-hidden w-full">
+    <section id="donations" className="py-14 md:py-20 bg-brand-moss relative overflow-x-hidden w-full">
       <div className="max-w-5xl mx-auto text-brand-bg relative z-10 px-6">
         
         <motion.div 
           initial={{ opacity: 0, y: 30 }} 
           whileInView={{ opacity: 1, y: 0 }} 
           viewport={{ once: true }} 
-          className="text-center mb-16 space-y-6"
+          className="text-center mb-10 md:mb-16 space-y-4"
         >
           <div className="inline-block p-4 bg-white/10 rounded-full backdrop-blur-md">
             <Heart className="w-10 h-10 fill-brand-bg" />
@@ -85,7 +85,7 @@ export default function Donations() {
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center mb-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 items-center mb-12 md:mb-20">
           <div className="lg:col-span-5 space-y-4">
             {ACTIVITIES.map((act, i) => (
               <div key={i} className="flex gap-4 items-start bg-white/10 p-4 rounded-2xl border border-white/10 backdrop-blur-xs">
@@ -99,7 +99,7 @@ export default function Donations() {
           </div>
 
           {/* Carrusel */}
-          <div className="lg:col-span-7 relative h-[400px] w-full rounded-3xl overflow-hidden border-4 border-white/10 shadow-2xl">
+          <div className="lg:col-span-7 relative h-[270px] sm:h-[340px] lg:h-[400px] w-full rounded-3xl overflow-hidden border-4 border-white/10 shadow-2xl">
             {CAROUSEL_IMAGES.map((img, index) => (
               <motion.div 
                 key={index} 
@@ -133,7 +133,7 @@ export default function Donations() {
         >
           <h3 className="text-3xl font-serif font-bold text-center mb-10">Formas de colaborar</h3>
  
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6 items-stretch">
            
             {/* Tarjeta Donaciones Materiales */}
             <div className="bg-white/10 rounded-3xl p-6 border border-white/20 text-center h-full flex flex-col justify-center">
@@ -145,7 +145,7 @@ export default function Donations() {
             </div>
 
             {/* Tarjeta de Aportes Económicos */}
-            <div className="bg-white/10 rounded-3xl p-6 border border-white/20 text-center flex flex-col items-center">
+            <div className="bg-white/10 rounded-3xl p-6 border border-white/20 text-center flex flex-col items-center h-full">
               <Wallet className="w-8 h-8 mb-3 text-brand-bg" />
               <h4 className="font-bold mb-4">Aportes económicos</h4>
              

@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, AlertTriangle } from "lucide-react";
+import { Menu, X, AlertTriangle, ArrowUpRight, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import Button from "../ui/Button";
 import LogoImg from "../../img/logo.jpg"; 
 
 const NAV_LINKS = [
   { name: "Inicio", href: "#inicio" },
+  { name: "Nosotros", href: "#about" },
   { name: "Donaciones", href: "#donations" },
   { name: "Contacto", href: "#contact" },
 ];
@@ -17,39 +18,63 @@ export default function Header() {
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 10);
+    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = isMobileMenuOpen ? "hidden" : "unset";
+    if (!isMobileMenuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") setIsMobileMenuOpen(false);
+    };
+    const desktop = window.matchMedia("(min-width: 1280px)");
+    const onResize = () => {
+      if (desktop.matches) setIsMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    desktop.addEventListener("change", onResize);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+      desktop.removeEventListener("change", onResize);
+    };
   }, [isMobileMenuOpen]);
 
   const scrollToSection = (e, href) => {
     e.preventDefault();
-    document.querySelector(href)?.scrollIntoView({ behavior: "smooth" });
     setIsMobileMenuOpen(false);
+    const section = document.querySelector(href);
+    if (section) {
+      requestAnimationFrame(() =>
+        section.scrollIntoView({
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+        })
+      );
+    }
   };
 
   return (
     <header
       className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ease-in-out ${
-        isScrolled ? "h-20 bg-white shadow-lg border-none" : "h-24 md:h-32 bg-transparent"
+        isScrolled ? "h-16 md:h-20 border-b border-brand-border/80 bg-brand-bg/95 shadow-[0_4px_24px_rgba(52,78,65,0.07)] backdrop-blur-xl" : "h-24 md:h-28 bg-brand-bg/90 backdrop-blur-md border-b border-transparent"
       }`}
     >
       <nav className="max-w-7xl mx-auto h-full px-5 md:px-10 flex justify-between items-center">
         
         {/* Logo & Brand */}
-        <Link to="/" className="flex items-center gap-3 md:gap-4 group">
+        <Link to="/" onClick={() => setIsMobileMenuOpen(false)} className="flex min-w-0 items-center gap-2.5 md:gap-3 group">
           <div className={`relative transition-all duration-300 flex items-center justify-center ${
-            isScrolled ? "w-12 h-12" : "w-20 h-20 md:w-28 md:h-28"
+            isScrolled ? "w-11 h-11 shrink-0 md:w-14 md:h-14" : "w-[60px] h-[60px] shrink-0 md:w-20 md:h-20"
           }`}>
-            <img src={LogoImg} alt="Logo" className="w-full h-full object-contain" />
+            <img src={LogoImg} alt="Logo de Como Perros y Gatos" className="w-full h-full rounded-xl object-contain" />
           </div>
           
           <div className="flex flex-col">
             <h1 className={`font-black tracking-tight text-brand-dark leading-tight transition-all duration-300 ${
-              isScrolled ? "text-lg md:text-xl" : "text-xl md:text-3xl"
+              isScrolled ? "text-base md:text-xl" : "text-lg md:text-2xl"
             }`}>
               Como Perros <span className="text-brand-primary">&</span> Gatos
             </h1>
@@ -57,7 +82,7 @@ export default function Header() {
               <motion.span 
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="text-[10px] md:text-xs uppercase tracking-widest text-brand-primary/80 font-bold hidden xs:block"
+                className="text-[9px] md:text-[10px] uppercase tracking-[0.12em] text-brand-primary font-semibold hidden sm:block"
               >
                 Rescate & Adopción
               </motion.span>
@@ -66,14 +91,14 @@ export default function Header() {
         </Link>
 
         {/* Desktop Navigation */}
-        <div className="hidden md:flex items-center gap-6 lg:gap-8">
-          <ul className="flex items-center gap-6 lg:gap-8">
+        <div className="hidden xl:flex items-center gap-5 2xl:gap-7">
+          <ul className="flex items-center gap-5 2xl:gap-7">
             {NAV_LINKS.map((link) => (
               <li key={link.name}>
                 <a
                   href={link.href}
                   onClick={(e) => scrollToSection(e, link.href)}
-                  className="text-sm font-bold text-brand-dark/80 hover:text-brand-primary transition-colors relative group py-2"
+                  className="text-sm font-semibold text-brand-dark/85 hover:text-brand-primary transition-colors relative group py-2"
                 >
                   {link.name}
                   <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-brand-primary transition-all duration-300 group-hover:w-full" />
@@ -103,11 +128,14 @@ export default function Header() {
 
         {/* Mobile Toggle Button */}
         <button
-          className="md:hidden p-2 text-brand-dark transition-colors focus:outline-none"
+          type="button"
+          className="xl:hidden flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-brand-border bg-white/80 text-brand-dark transition-colors hover:bg-brand-light/50"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          aria-label="Menu"
+          aria-label={isMobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
+          aria-expanded={isMobileMenuOpen}
+          aria-controls="mobile-navigation"
         >
-          {isMobileMenuOpen ? <X size={30} /> : <Menu size={30} />}
+          {isMobileMenuOpen ? <X size={23} /> : <Menu size={23} />}
         </button>
       </nav>
 
@@ -119,16 +147,17 @@ export default function Header() {
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "tween", duration: 0.4 }}
-            className="fixed inset-0 w-full h-screen bg-white md:hidden z-60 flex flex-col"
+            id="mobile-navigation"
+            className="fixed inset-0 w-full h-dvh bg-brand-bg xl:hidden z-60 flex flex-col"
           >
-            <div className="flex justify-between items-center px-6 h-24 border-b border-slate-100">
-               <span className="font-black text-xl text-brand-dark">Menú</span>
-               <button onClick={() => setIsMobileMenuOpen(false)} className="p-2 text-brand-dark">
+            <div className="flex shrink-0 justify-between items-center px-6 h-20 border-b border-brand-border bg-white/70">
+               <span className="font-serif font-semibold text-2xl text-brand-dark">Menú</span>
+               <button onClick={() => setIsMobileMenuOpen(false)} type="button" aria-label="Cerrar menú" className="flex h-11 w-11 items-center justify-center rounded-xl border border-brand-border bg-white text-brand-dark">
                 <X size={28} />
                </button>
             </div>
 
-            <div className="flex flex-col gap-4 p-8 overflow-y-auto">
+            <div className="flex min-h-0 flex-col gap-3 p-5 sm:p-8 overflow-y-auto overscroll-contain">
               {NAV_LINKS.map((link, index) => (
                 <motion.a
                   key={link.name}
@@ -137,10 +166,10 @@ export default function Header() {
                   transition={{ delay: index * 0.1 }}
                   href={link.href}
                   onClick={(e) => scrollToSection(e, link.href)}
-                  className="text-3xl font-bold text-brand-dark py-4 border-b border-slate-50 flex justify-between items-center group"
+                  className="text-xl font-semibold text-brand-dark p-4 rounded-2xl border border-brand-border bg-white/75 flex justify-between items-center group"
                 >
                   {link.name}
-                  <span className="text-brand-primary">→</span>
+                  <ArrowRight size={19} className="text-brand-primary" />
                 </motion.a>
               ))}
 
@@ -150,13 +179,13 @@ export default function Header() {
                 transition={{ delay: 0.3 }}
                 href="#denuncias"
                 onClick={(e) => scrollToSection(e, "#denuncias")}
-                className="text-3xl font-bold text-red-600 py-4 border-b border-slate-50 flex justify-between items-center group"
+                className="text-xl font-semibold text-red-700 p-4 rounded-2xl border border-red-200/70 bg-red-50 flex justify-between items-center group"
               >
                 <span className="flex items-center gap-3">
                   <AlertTriangle className="w-7 h-7" />
                   Denuncias
                 </span>
-                <span className="text-red-500">→</span>
+                <ArrowUpRight size={19} className="text-red-600" />
               </motion.a>
               
               <motion.div
@@ -167,7 +196,7 @@ export default function Header() {
               >
                 <Button
                   onClick={(e) => scrollToSection(e, "#animals")}
-                  className="w-full py-5 text-xl rounded-2xl"
+                  className="w-full py-4 text-base rounded-2xl"
                 >
                   Adoptar ahora
                 </Button>

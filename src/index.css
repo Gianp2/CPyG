@@ -101,3 +101,19 @@
 ::-webkit-scrollbar-thumb:hover {
   @apply bg-brand-primary;
 }
+
+/* Public navigation: leave room for the fixed header and keep keyboard focus visible. */
+.public-site main section[id] {
+  scroll-margin-top: 6rem;
+}
+.public-site :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .public-site *, .public-site *::before, .public-site *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

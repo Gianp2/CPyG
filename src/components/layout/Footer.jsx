@@ -2,18 +2,18 @@ import { Link } from "react-router-dom";
 
 export default function Footer() {
   return (
-    <footer className="bg-white/30 backdrop-blur-sm border-t border-brand-border h-16 flex items-center">
-      {/* Se eliminó justify-between para poder centrar el contenido */}
-      <div className="max-w-7xl mx-auto px-12 w-full flex justify-center items-center text-[10px] font-bold uppercase tracking-widest opacity-60 text-brand-dark">
-        
-        {/* BOTÓN ADMIN ESCONDIDO AQUÍ */}
-        <Link 
-          to="/admin/login" 
-          className="hover:opacity-100 transition-opacity cursor-default"
+    <footer className="border-t border-brand-border bg-white/60">
+      <div className="mx-auto flex max-w-7xl flex-col items-center justify-center gap-2 px-5 py-6 text-center text-xs leading-relaxed text-brand-dark/75 sm:gap-2.5 sm:py-7">
+        {/* Conservamos el acceso al panel desde el copyright. */}
+        <Link
+          to="/admin/login"
+          className="font-medium transition-colors hover:text-brand-dark"
         >
-          © {new Date().getFullYear()} Como Perros & Gatos
+          © {new Date().getFullYear()} Como Perros &amp; Gatos
         </Link>
-        
+        <p className="text-[11px] sm:text-xs">
+          Desarrollado por <span className="font-semibold text-brand-dark">G. Pasquinelli</span>
+        </p>
       </div>
     </footer>
   );

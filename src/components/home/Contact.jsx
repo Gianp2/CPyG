@@ -77,7 +77,7 @@ export default function Contact() {
             Contacto
           </motion.div>
 
-          <h2 className="text-3xl md:text-6xl font-serif text-slate-800 mb-4 md:mb-6 tracking-tight leading-tight">
+          <h2 className="text-3xl md:text-6xl font-serif text-brand-dark mb-4 md:mb-6 tracking-tight leading-tight">
             ¡Estamos a un{" "}
             <span className="relative inline-block">
               <span className="relative z-10 italic text-brand-primary">click</span>
@@ -124,18 +124,18 @@ export default function Contact() {
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.1, duration: 0.5 }}
                   whileHover={{ y: -8 }}
-                  className={`group relative p-6 md:p-8 rounded-3xl md:rounded-section flex flex-col items-center text-center transition-all duration-500 border border-slate-100 shadow-sm hover:shadow-2xl hover:shadow-slate-200 cursor-pointer w-full md:w-[300px] ${method.bg} ${method.text} ${method.hover}`}
+                  className={`group relative p-6 md:p-8 rounded-3xl md:rounded-section flex flex-col items-center text-center transition-all duration-300 border border-brand-border/75 shadow-[0_4px_16px_rgba(52,78,65,0.055)] hover:shadow-[0_12px_28px_rgba(52,78,65,0.10)] cursor-pointer w-full md:w-[300px] ${method.bg} ${method.text} ${method.hover}`}
                 >
-                  <div className="mb-4 md:mb-6 p-3 md:p-4 bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm transition-transform duration-500 group-hover:scale-110 group-hover:rotate-6">
+                  <div className="mb-4 md:mb-6 p-3 md:p-4 bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm transition-transform duration-500 group-hover:scale-105">
                     {method.icon}
                   </div>
                   <h4 className="text-[10px] md:text-[11px] font-black uppercase tracking-[0.2em] mb-2 md:mb-3 opacity-80">
                     {method.label}
                   </h4>
-                  <p className="text-base md:text-lg font-extrabold font-sans break-all leading-tight px-2">
+                  <p className="text-base md:text-lg font-extrabold font-sans break-words leading-tight px-2">
                     {method.value}
                   </p>
-                  <div className="mt-4 md:mt-6 flex items-center gap-2 text-[10px] font-bold opacity-70 md:opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                  <div className="mt-4 md:mt-6 flex items-center gap-2 text-[10px] font-bold opacity-80 group-hover:opacity-100 transition-opacity duration-300">
                     IR AHORA <ExternalLink className="w-3 h-3" />
                   </div>
                 </motion.a>
@@ -161,18 +161,18 @@ export default function Contact() {
                   viewport={{ once: true }}
                   transition={{ delay: 0.1, duration: 0.5 }}
                   whileHover={{ y: -8 }}
-                  className={`group relative p-6 md:p-8 rounded-3xl md:rounded-section flex flex-col items-center text-center transition-all duration-500 border border-slate-100 shadow-sm hover:shadow-2xl hover:shadow-slate-200 cursor-pointer ${method.bg} ${method.text} ${method.hover}`}
+                  className={`group relative p-6 md:p-8 rounded-3xl md:rounded-section flex flex-col items-center text-center transition-all duration-300 border border-brand-border/75 shadow-[0_4px_16px_rgba(52,78,65,0.055)] hover:shadow-[0_12px_28px_rgba(52,78,65,0.10)] cursor-pointer ${method.bg} ${method.text} ${method.hover}`}
                 >
-                  <div className="mb-4 md:mb-6 p-3 md:p-4 bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm transition-transform duration-500 group-hover:scale-110 group-hover:rotate-6">
+                  <div className="mb-4 md:mb-6 p-3 md:p-4 bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm transition-transform duration-500 group-hover:scale-105">
                     {method.icon}
                   </div>
                   <h4 className="text-[10px] md:text-[11px] font-black uppercase tracking-[0.2em] mb-2 md:mb-3 opacity-80">
                     {method.label}
                   </h4>
-                  <p className="text-base md:text-lg font-extrabold font-sans break-all leading-tight px-2">
+                  <p className="text-base md:text-lg font-extrabold font-sans break-words leading-tight px-2">
                     {method.value}
                   </p>
-                  <div className="mt-4 md:mt-6 flex items-center gap-2 text-[10px] font-bold opacity-70 md:opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                  <div className="mt-4 md:mt-6 flex items-center gap-2 text-[10px] font-bold opacity-80 group-hover:opacity-100 transition-opacity duration-300">
                     IR AHORA <ExternalLink className="w-3 h-3" />
                   </div>
                 </motion.a>
