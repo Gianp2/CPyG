@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "framer-motion";
-import { Heart, Wallet, ShoppingBag, Ticket, Star, Calendar, Package, Copy, Check, ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, X, Pause, Play } from "lucide-react";
+import { Heart, Wallet, ShoppingBag, Ticket, Star, Calendar, Package, Copy, Check, ArrowUpRight, ChevronLeft, ChevronRight, X, Pause, Play } from "lucide-react";
 
 const DONATION_DATA = {
   alias: "comoperrosygatosarms",
@@ -116,16 +116,66 @@ export default function Donations() {
   const reveal = reduceMotion ? {} : { initial: { opacity: 0, y: 14 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, amount: .12 }, transition: { duration: .4 } };
 
   return (
-    <section id="donations" aria-labelledby="donations-title" className="relative w-full overflow-hidden bg-[#F0F3EA] py-14 text-[#344E41] sm:py-20 lg:py-24">
-      <div className="pointer-events-none absolute -right-32 -top-40 size-[450px] rounded-full bg-[#DCE6D2]/60 blur-3xl" aria-hidden="true" />
-      <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <motion.header {...reveal} className="mx-auto mb-9 max-w-2xl text-center sm:mb-12">
-          <span className="mx-auto mb-4 flex size-12 items-center justify-center rounded-[16px] border border-[#DFE7D9] bg-white text-[#588157] shadow-sm"><Heart size={24} strokeWidth={1.7} aria-hidden="true" /></span>
-          <h2 id="donations-title" className="font-serif text-[34px] font-semibold leading-tight tracking-tight sm:text-[44px] lg:text-[50px]">¿Cómo sostenemos los rescates?</h2>
-          <p className="mx-auto mt-4 max-w-[560px] text-sm leading-[1.8] text-[#596C5D] sm:text-base">Nuestro trabajo es voluntario. Todo lo recaudado se destina a la atención veterinaria y a la alimentación de los animales durante todo el año.</p>
-        </motion.header>
+    <section id="donations" aria-labelledby="donations-title" className="relative w-full overflow-x-hidden">
+      <div className="bg-brand-moss py-14 md:py-20">
+        <div className="relative z-10 mx-auto max-w-5xl px-6 text-brand-bg">
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="mb-10 space-y-4 text-center md:mb-16"
+          >
+            <div className="inline-block rounded-full bg-white/10 p-4 backdrop-blur-md">
+              <Heart className="h-10 w-10 fill-brand-bg" />
+            </div>
+            <h2 id="donations-title" className="font-serif text-3xl font-bold md:text-5xl">¿Cómo sostenemos los rescates?</h2>
+            <p className="mx-auto max-w-2xl text-lg text-brand-bg/80 md:text-xl">Nuestro trabajo es voluntario. Todo lo recaudado se destina a la atención veterinaria y a la alimentación de los animales durante todo el año.</p>
+          </motion.div>
 
-        <motion.div {...reveal} className="mb-12 sm:mb-16">
+          <div className="grid grid-cols-1 items-center gap-6 md:gap-8 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-5">
+              {ACTIVITIES.map(({ icon: Icon, title, desc }) => (
+                <div key={title} className="flex items-start gap-4 rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur-xs">
+                  <div className="shrink-0 rounded-xl bg-white/20 p-2.5 text-brand-bg"><Icon className="h-5 w-5" /></div>
+                  <div>
+                    <h4 className="font-bold text-white">{title}</h4>
+                    <p className="text-xs leading-relaxed text-brand-bg/80">{desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div
+              role="region"
+              aria-label="Carrusel de actividades solidarias"
+              className="group relative h-[270px] w-full overflow-hidden rounded-3xl border-4 border-white/10 shadow-2xl sm:h-[340px] lg:col-span-7 lg:h-[400px]"
+              onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+              onFocusCapture={() => setFocused(true)}
+              onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
+            >
+              <button ref={galleryButton} type="button" onClick={() => setViewerOpen(true)} aria-label={`Ver foto completa: ${slideTitle}`} aria-haspopup="dialog" className="absolute inset-0 block w-full cursor-zoom-in text-left focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white">
+                {CAROUSEL_IMAGES.map((img, index) => (
+                  <motion.div key={img.url} aria-hidden={index !== activeSlide} initial={false} animate={{ opacity: index === activeSlide ? 1 : 0 }} transition={{ duration: reduceMotion ? 0 : .5 }} className="pointer-events-none absolute inset-0">
+                    <img src={`/${img.url}`} alt={img.title || "Actividades solidarias"} className="h-full w-full object-cover" loading="lazy" decoding="async" />
+                    {img.title && <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/60 to-transparent p-6">
+                      <h4 className="text-xl font-bold text-white">{img.title}</h4>
+                      <p className="text-sm text-white/80">{img.desc}</p>
+                    </div>}
+                  </motion.div>
+                ))}
+              </button>
+              <div className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-black/60 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                <button type="button" aria-label="Foto anterior de actividades" onClick={() => changeSlide(-1)} className="flex size-10 items-center justify-center rounded-full hover:bg-white/20"><ChevronLeft size={20} /></button>
+                {!reduceMotion && <button type="button" aria-label={paused ? "Reproducir carrusel" : "Pausar carrusel"} onClick={() => setPaused(value => !value)} className="flex size-10 items-center justify-center rounded-full hover:bg-white/20">{paused ? <Play size={17} /> : <Pause size={17} />}</button>}
+                <button type="button" aria-label="Foto siguiente de actividades" onClick={() => changeSlide(1)} className="flex size-10 items-center justify-center rounded-full hover:bg-white/20"><ChevronRight size={20} /></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="relative bg-[#F0F3EA] py-14 text-[#344E41] sm:py-20">
+        <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <motion.div {...reveal} className="">
           <h3 className="mb-4 font-serif text-[25px] font-semibold sm:mb-6 sm:text-[30px]">Formas de colaborar</h3>
           <div className="grid gap-4 md:grid-cols-2 md:gap-5">
             <article className="flex min-w-0 flex-col rounded-[24px] border border-[#E0E7DC] bg-white p-5 shadow-[0_6px_22px_rgba(52,78,65,.05)] sm:p-7">
@@ -165,43 +215,8 @@ export default function Donations() {
           </div>
         </motion.div>
 
-        <motion.div {...reveal}>
-          <h3 className="mb-4 font-serif text-[25px] font-semibold sm:mb-6 sm:text-[30px]">Nuestras actividades solidarias</h3>
-          <div className="grid items-center gap-6 lg:grid-cols-12 lg:gap-8">
-            <div className="space-y-3.5 lg:col-span-5">
-              {ACTIVITIES.map(({icon:Icon,title,desc}) => (
-                <article key={title} className="flex min-w-0 items-start gap-3.5 rounded-2xl border border-[#E0E7DC] bg-white p-4 shadow-sm">
-                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#EDF2E8] text-[#588157]"><Icon size={21} strokeWidth={1.7} aria-hidden="true" /></span>
-                  <div className="min-w-0"><h4 className="mb-1 font-serif text-[19px] font-semibold leading-tight">{title}</h4><p className="text-[13px] leading-relaxed text-[#637467]">{desc}</p></div>
-                </article>
-              ))}
-            </div>
-            <div
-              role="region"
-              aria-label="Carrusel de actividades solidarias"
-              className="relative h-[270px] w-full overflow-hidden rounded-[24px] border-4 border-white shadow-[0_8px_28px_rgba(52,78,65,.11)] sm:h-[340px] lg:col-span-7 lg:h-[400px]"
-              onMouseEnter={() => setHovered(true)}
-              onMouseLeave={() => setHovered(false)}
-              onFocusCapture={() => setFocused(true)}
-              onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
-            >
-              <button ref={galleryButton} type="button" onClick={() => setViewerOpen(true)} aria-label={`Ver foto completa: ${slideTitle}`} aria-haspopup="dialog" className="absolute inset-0 block w-full cursor-zoom-in overflow-hidden bg-[#DDE5D9] text-left focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white">
-                {CAROUSEL_IMAGES.map((img,index) => (
-                  <motion.div key={img.url} aria-hidden={index !== activeSlide} initial={false} animate={{ opacity: index === activeSlide ? 1 : 0 }} transition={{ duration: reduceMotion ? 0 : .5 }} className="pointer-events-none absolute inset-0">
-                    <img src={`/${img.url}`} alt={img.title || "Actividades solidarias"} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                    {img.title && <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/75 via-black/20 to-transparent p-5 sm:p-7"><h4 className="font-serif text-xl font-semibold text-white sm:text-2xl">{img.title}</h4><p className="mt-1 text-xs leading-relaxed text-white/90 sm:text-sm">{img.desc}</p></div>}
-                  </motion.div>
-                ))}
-              </button>
-              <span aria-hidden="true" className="pointer-events-none absolute left-3 top-3 flex size-10 items-center justify-center rounded-full border border-white/35 bg-[#17251C]/70 text-white backdrop-blur-sm"><Maximize2 size={17} /></span>
-              <div className="absolute right-3 top-3 flex items-center gap-1 rounded-full border border-white/25 bg-[#17251C]/75 p-1 text-white backdrop-blur-md">
-                <button type="button" aria-label="Foto anterior de actividades" onClick={() => changeSlide(-1)} className="flex size-10 items-center justify-center rounded-full hover:bg-white/20"><ChevronLeft size={20} /></button>
-                {!reduceMotion && <button type="button" aria-label={paused ? "Reproducir carrusel" : "Pausar carrusel"} onClick={() => setPaused(value => !value)} className="flex size-10 items-center justify-center rounded-full hover:bg-white/20">{paused ? <Play size={17} /> : <Pause size={17} />}</button>}
-                <button type="button" aria-label="Foto siguiente de actividades" onClick={() => changeSlide(1)} className="flex size-10 items-center justify-center rounded-full hover:bg-white/20"><ChevronRight size={20} /></button>
-              </div>
-            </div>
-          </div>
-        </motion.div>
+
+        </div>
       </div>
 
       {viewerOpen && createPortal(
