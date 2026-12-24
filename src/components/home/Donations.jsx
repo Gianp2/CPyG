@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "framer-motion";
-import { Heart, Wallet, ShoppingBag, Ticket, Star, Calendar, Package, Copy, Check, ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
+import { Heart, Wallet, ShoppingBag, Ticket, Star, Calendar, Package, Copy, Check, ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, X, Pause, Play } from "lucide-react";
 
 const DONATION_DATA = {
   alias: "comoperrosygatosarms",
@@ -54,6 +54,9 @@ export default function Donations() {
   const [activeSlide, setActiveSlide] = useState(0);
   const [copyFeedback, setCopyFeedback] = useState(null);
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const timerRef = useRef(null);
   const copyRequest = useRef(0);
   const galleryButton = useRef(null);
@@ -65,6 +68,14 @@ export default function Donations() {
   const changeSlide = (direction) => setActiveSlide(index => (index + direction + CAROUSEL_IMAGES.length) % CAROUSEL_IMAGES.length);
 
   useEffect(() => () => { clearTimeout(timerRef.current); copyRequest.current++; }, []);
+
+  // El carrusel vuelve a avanzar automáticamente cada cuatro segundos.
+  // Se detiene mientras se interactúa con él o se visualiza una imagen.
+  useEffect(() => {
+    if (paused || hovered || focused || viewerOpen || reduceMotion) return;
+    const timer = setTimeout(() => setActiveSlide(index => (index + 1) % CAROUSEL_IMAGES.length), 4000);
+    return () => clearTimeout(timer);
+  }, [activeSlide, paused, hovered, focused, viewerOpen, reduceMotion]);
 
   const handleCopy = async (text, type) => {
     const request = ++copyRequest.current;
@@ -156,29 +167,37 @@ export default function Donations() {
 
         <motion.div {...reveal}>
           <h3 className="mb-4 font-serif text-[25px] font-semibold sm:mb-6 sm:text-[30px]">Nuestras actividades solidarias</h3>
-          <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] lg:gap-5">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {ACTIVITIES.map(({icon:Icon,title,desc}) => <article key={title} className="flex min-w-0 gap-3 rounded-[20px] border border-[#E0E7DC] bg-white p-4 shadow-[0_4px_16px_rgba(52,78,65,.035)] sm:flex-col sm:p-5">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-[13px] bg-[#EDF2E8] text-[#588157]"><Icon size={21} strokeWidth={1.7} aria-hidden="true" /></span>
-                <div className="min-w-0"><h4 className="mb-1 font-serif text-[19px] font-semibold leading-tight sm:text-[21px]">{title}</h4><p className="text-[13px] leading-relaxed text-[#637467]">{desc}</p></div>
-              </article>)}
+          <div className="grid items-center gap-6 lg:grid-cols-12 lg:gap-8">
+            <div className="space-y-3.5 lg:col-span-5">
+              {ACTIVITIES.map(({icon:Icon,title,desc}) => (
+                <article key={title} className="flex min-w-0 items-start gap-3.5 rounded-2xl border border-[#E0E7DC] bg-white p-4 shadow-sm">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#EDF2E8] text-[#588157]"><Icon size={21} strokeWidth={1.7} aria-hidden="true" /></span>
+                  <div className="min-w-0"><h4 className="mb-1 font-serif text-[19px] font-semibold leading-tight">{title}</h4><p className="text-[13px] leading-relaxed text-[#637467]">{desc}</p></div>
+                </article>
+              ))}
             </div>
-
-            <div className="flex min-w-0 flex-col rounded-[24px] border border-[#E0E7DC] bg-white p-2 shadow-[0_6px_22px_rgba(52,78,65,.05)]">
-              <button ref={galleryButton} type="button" onClick={() => setViewerOpen(true)} aria-label={`Ver foto completa: ${slideTitle}`} aria-haspopup="dialog" className="group relative block aspect-[4/3] w-full cursor-zoom-in overflow-hidden rounded-[18px] bg-[#E5EBE1] lg:aspect-[16/10]">
-                <motion.img key={slide.url} src={`/${slide.url}`} alt={slideTitle} loading="lazy" decoding="async" initial={reduceMotion ? false : { opacity: .4 }} animate={{ opacity: 1 }} transition={{ duration: .25 }} className="h-full w-full object-cover" />
-                <span className="pointer-events-none absolute bottom-3 right-3 flex size-11 items-center justify-center rounded-full border border-white/50 bg-white/90 text-[#344E41] shadow-sm backdrop-blur-md"><Maximize2 size={18} strokeWidth={1.8} aria-hidden="true" /></span>
+            <div
+              role="region"
+              aria-label="Carrusel de actividades solidarias"
+              className="relative h-[270px] w-full overflow-hidden rounded-[24px] border-4 border-white shadow-[0_8px_28px_rgba(52,78,65,.11)] sm:h-[340px] lg:col-span-7 lg:h-[400px]"
+              onMouseEnter={() => setHovered(true)}
+              onMouseLeave={() => setHovered(false)}
+              onFocusCapture={() => setFocused(true)}
+              onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
+            >
+              <button ref={galleryButton} type="button" onClick={() => setViewerOpen(true)} aria-label={`Ver foto completa: ${slideTitle}`} aria-haspopup="dialog" className="absolute inset-0 block w-full cursor-zoom-in overflow-hidden bg-[#DDE5D9] text-left focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white">
+                {CAROUSEL_IMAGES.map((img,index) => (
+                  <motion.div key={img.url} aria-hidden={index !== activeSlide} initial={false} animate={{ opacity: index === activeSlide ? 1 : 0 }} transition={{ duration: reduceMotion ? 0 : .5 }} className="pointer-events-none absolute inset-0">
+                    <img src={`/${img.url}`} alt={img.title || "Actividades solidarias"} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                    {img.title && <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/75 via-black/20 to-transparent p-5 sm:p-7"><h4 className="font-serif text-xl font-semibold text-white sm:text-2xl">{img.title}</h4><p className="mt-1 text-xs leading-relaxed text-white/90 sm:text-sm">{img.desc}</p></div>}
+                  </motion.div>
+                ))}
               </button>
-              <div className="flex flex-1 items-start justify-between gap-3 px-3 pb-3 pt-4 sm:px-4">
-                <div className="min-w-0" aria-live="polite">
-                  <h4 className="font-serif text-xl font-semibold leading-tight sm:text-[23px]">{slideTitle}</h4>
-                  {slide.desc && <p className="mt-1.5 text-xs leading-relaxed text-[#637467] sm:text-sm">{slide.desc}</p>}
-                </div>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <button type="button" aria-label="Foto anterior de actividades" onClick={() => changeSlide(-1)} className="flex size-10 items-center justify-center rounded-xl bg-[#EDF2E9] text-[#344E41] transition-colors hover:bg-[#DCE7D5]"><ChevronLeft size={21} /></button>
-                  <span className="min-w-[32px] text-center text-xs font-medium tabular-nums text-[#617365]">{activeSlide+1}/{CAROUSEL_IMAGES.length}</span>
-                  <button type="button" aria-label="Foto siguiente de actividades" onClick={() => changeSlide(1)} className="flex size-10 items-center justify-center rounded-xl bg-[#EDF2E9] text-[#344E41] transition-colors hover:bg-[#DCE7D5]"><ChevronRight size={21} /></button>
-                </div>
+              <span aria-hidden="true" className="pointer-events-none absolute left-3 top-3 flex size-10 items-center justify-center rounded-full border border-white/35 bg-[#17251C]/70 text-white backdrop-blur-sm"><Maximize2 size={17} /></span>
+              <div className="absolute right-3 top-3 flex items-center gap-1 rounded-full border border-white/25 bg-[#17251C]/75 p-1 text-white backdrop-blur-md">
+                <button type="button" aria-label="Foto anterior de actividades" onClick={() => changeSlide(-1)} className="flex size-10 items-center justify-center rounded-full hover:bg-white/20"><ChevronLeft size={20} /></button>
+                {!reduceMotion && <button type="button" aria-label={paused ? "Reproducir carrusel" : "Pausar carrusel"} onClick={() => setPaused(value => !value)} className="flex size-10 items-center justify-center rounded-full hover:bg-white/20">{paused ? <Play size={17} /> : <Pause size={17} />}</button>}
+                <button type="button" aria-label="Foto siguiente de actividades" onClick={() => changeSlide(1)} className="flex size-10 items-center justify-center rounded-full hover:bg-white/20"><ChevronRight size={20} /></button>
               </div>
             </div>
           </div>
