@@ -17,9 +17,9 @@ const PHONE_METHODS = [
     label: "WhatsApp de voluntarios",
     value: "+54 9 3471 34-6672",
     href: "https://wa.me/5493471346672",
-    bg: "bg-[#FAEDCD]/50",
-    text: "text-[#bc6c25]",
-    hover: "hover:bg-[#D4A373] hover:text-white",
+    bg: "bg-brand-light/50",
+    text: "text-brand-dark",
+    hover: "hover:bg-brand-olive hover:text-white",
   },
 ];
 
@@ -29,27 +29,27 @@ const SOCIAL_METHODS = [
     label: "Instagram",
     value: "@comoperrosygatos",
     href: "https://www.instagram.com/comoperrosygatosarmstrong/",
-    bg: "bg-[#DDE5B6]/50",
-    text: "text-[#1b4332]",
-    hover: "hover:bg-[#344E41] hover:text-white",
+    bg: "bg-brand-secondary/20",
+    text: "text-brand-dark",
+    hover: "hover:bg-brand-olive hover:text-white",
   },
   {
     icon: <Facebook className="w-6 h-6" />,
     label: "Facebook",
     value: "Como Perros y Gatos Armstrong",
     href: "https://www.facebook.com/comoperrosygatos.adopciones.3?locale=es_LA",
-    bg: "bg-[#B5E2FA]/40",
-    text: "text-[#00509d]",
-    hover: "hover:bg-[#4A90E2] hover:text-white",
+    bg: "bg-brand-primary/10",
+    text: "text-brand-dark",
+    hover: "hover:bg-brand-olive hover:text-white",
   },
   {
     icon: <Music className="w-6 h-6" />,
     label: "TikTok",
     value: "@comoperrosygatos",
     href: "https://www.tiktok.com/@comoperrosygatosarms?_r=1&_t=ZS-96pIm4X9DhX", // Aquí agregarás tu URL más tarde
-    bg: "bg-[#f8d7da]/50",
-    text: "text-[#000000]",
-    hover: "hover:bg-[#000000] hover:text-white",
+    bg: "bg-brand-light/45",
+    text: "text-brand-dark",
+    hover: "hover:bg-brand-olive hover:text-white",
   },
 ];
 
@@ -57,7 +57,7 @@ export default function Contact() {
   const handleContactClick = (label) => {
     toast.success(`Abriendo ${label}…`, {
       description: "¡Gracias por ponerte en contacto con nosotros!",
-      icon: <Heart className="w-4 h-4 text-red-500 fill-red-500" />,
+      icon: <Heart className="w-4 h-4 text-brand-primary fill-brand-primary" />,
       duration: 3000,
     });
   };
@@ -97,7 +97,7 @@ export default function Contact() {
             de distancia!
           </h2>
 
-          <p className="text-slate-500 max-w-2xl mx-auto text-base md:text-lg px-2">
+          <p className="text-brand-dark/75 max-w-2xl mx-auto text-base md:text-lg px-2">
             ¿Tenés dudas sobre el proceso de adopción o querés colaborar con
             nosotros? Contactanos por cualquiera de estos medios.
           </p>
@@ -108,7 +108,7 @@ export default function Contact() {
           
           {/* Bloque de WhatsApp */}
           <div className="space-y-4">
-            <span className="block text-center text-[11px] md:text-xs font-bold tracking-widest text-slate-400 uppercase">
+            <span className="block text-center text-[11px] md:text-xs font-bold tracking-widest text-brand-dark/70 uppercase">
               Línea de contacto
             </span>
             <div className="flex justify-center gap-4 md:gap-6 flex-wrap">
@@ -126,7 +126,7 @@ export default function Contact() {
                   whileHover={{ y: -8 }}
                   className={`group relative p-6 md:p-8 rounded-3xl md:rounded-section flex flex-col items-center text-center transition-all duration-300 border border-brand-border/75 shadow-[0_4px_16px_rgba(52,78,65,0.055)] hover:shadow-[0_12px_28px_rgba(52,78,65,0.10)] cursor-pointer w-full md:w-[300px] ${method.bg} ${method.text} ${method.hover}`}
                 >
-                  <div className="mb-4 md:mb-6 p-3 md:p-4 bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm transition-transform duration-500 group-hover:scale-105">
+                  <div className="mb-4 md:mb-6 p-3 md:p-4 bg-white/90 text-brand-dark backdrop-blur-sm rounded-2xl shadow-sm transition-transform duration-500 group-hover:scale-105">
                     {method.icon}
                   </div>
                   <h4 className="text-[10px] md:text-[11px] font-black uppercase tracking-[0.2em] mb-2 md:mb-3 opacity-80">
@@ -145,7 +145,7 @@ export default function Contact() {
 
           {/* Bloque de Redes sociales */}
           <div className="space-y-4 max-w-4xl mx-auto">
-            <span className="block text-center text-[11px] md:text-xs font-bold tracking-widest text-slate-400 uppercase">
+            <span className="block text-center text-[11px] md:text-xs font-bold tracking-widest text-brand-dark/70 uppercase">
               Redes sociales
             </span>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
@@ -163,7 +163,7 @@ export default function Contact() {
                   whileHover={{ y: -8 }}
                   className={`group relative p-6 md:p-8 rounded-3xl md:rounded-section flex flex-col items-center text-center transition-all duration-300 border border-brand-border/75 shadow-[0_4px_16px_rgba(52,78,65,0.055)] hover:shadow-[0_12px_28px_rgba(52,78,65,0.10)] cursor-pointer ${method.bg} ${method.text} ${method.hover}`}
                 >
-                  <div className="mb-4 md:mb-6 p-3 md:p-4 bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm transition-transform duration-500 group-hover:scale-105">
+                  <div className="mb-4 md:mb-6 p-3 md:p-4 bg-white/90 text-brand-dark backdrop-blur-sm rounded-2xl shadow-sm transition-transform duration-500 group-hover:scale-105">
                     {method.icon}
                   </div>
                   <h4 className="text-[10px] md:text-[11px] font-black uppercase tracking-[0.2em] mb-2 md:mb-3 opacity-80">
@@ -206,13 +206,13 @@ export default function Contact() {
               <h3 className="text-xl md:text-2xl font-bold text-brand-dark tracking-tight">
                 Protectora de animales
               </h3>
-              <p className="text-slate-500 font-medium text-base md:text-lg max-w-xl leading-relaxed">
+              <p className="text-brand-dark/75 font-medium text-base md:text-lg max-w-xl leading-relaxed">
                 Trabajamos de forma{" "}
                 <span className="text-brand-primary italic font-semibold">
                   independiente
                 </span>{" "}
                 con redes de voluntarios y hogares de tránsito en{" "}
-                <span className="text-slate-700 font-bold underline decoration-brand-secondary/30">
+                <span className="text-brand-dark font-bold underline decoration-brand-secondary/30">
                   Armstrong
                 </span>.
               </p>
