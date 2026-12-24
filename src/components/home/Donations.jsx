@@ -117,7 +117,7 @@ export default function Donations() {
 
   return (
     <section id="donations" aria-labelledby="donations-title" className="relative w-full overflow-x-hidden">
-      <div className="bg-brand-moss py-14 md:py-20">
+      <div className="bg-brand-dark py-14 md:py-20">
         <div className="relative z-10 mx-auto max-w-5xl px-6 text-brand-bg">
           <motion.div
             initial={reduceMotion ? false : { opacity: 0, y: 30 }}
