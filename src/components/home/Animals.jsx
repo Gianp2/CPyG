@@ -676,6 +676,8 @@ export default function Animals() {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [filterSize, setFilterSize] = useState(null);
+  const animalListRef = useRef(null);
+  useEffect(() => { if (animalListRef.current) animalListRef.current.scrollLeft = 0; }, [searchTerm, filterSize]);
 
   const safeAnimals = Array.isArray(animals) ? animals : [];
 
@@ -980,7 +982,7 @@ export default function Animals() {
           </div>
 
           {/* INDICADOR MÓVIL */}
-          {!loading && filteredAnimals.length > 0 && (
+          {!loading && !error && filteredAnimals.length > 1 && (
             <div
               className="
                 flex shrink-0 items-center gap-1
@@ -1009,76 +1011,19 @@ export default function Animals() {
             onReset={resetFilters}
           />
         ) : (
-          <>
-            {/* =============================
-                CELULARES
-                CARRUSEL DE DOS FILAS
-            ============================= */}
-            <div
-              className="
-                -mx-4 w-[calc(100%+2rem)]
-                overflow-x-auto overscroll-x-contain
-                scroll-smooth
-                pb-5 pl-4 pr-4
-                [scrollbar-width:none]
-                [&::-webkit-scrollbar]:hidden
-                md:hidden
-              "
-              aria-label="Listado de animales"
-            >
-              <div
-                className="
-                  grid w-max
-                  grid-flow-col grid-rows-2
-                  gap-3.5
-                  pb-2
-                "
-              >
-                {loading
-                  ? Array.from({ length: 8 }).map((_, index) => (
-                      <div
-                        key={index}
-                        className="w-[175px] min-[390px]:w-[185px]"
-                      >
-                        <AnimalSkeleton />
-                      </div>
-                    ))
-                  : filteredAnimals.map((animal, index) => (
-                      <div
-                        key={animal.id ?? index}
-                        className="w-[175px] min-[390px]:w-[185px]"
-                      >
-                        <AnimalCard animal={animal} />
-                      </div>
-                    ))}
-              </div>
-            </div>
-
-            {/* =============================
-                TABLET Y COMPUTADORA
-                GRID RESPONSIVE
-            ============================= */}
-            <div
-              className="
-                hidden gap-5
-                md:grid md:grid-cols-2
-                lg:grid-cols-3
-                xl:grid-cols-4
-                xl:gap-6
-              "
-            >
-              {loading
-                ? Array.from({ length: 8 }).map((_, index) => (
-                    <AnimalSkeleton key={index} />
-                  ))
-                : filteredAnimals.map((animal, index) => (
-                    <AnimalCard
-                      key={animal.id ?? index}
-                      animal={animal}
-                    />
-                  ))}
-            </div>
-          </>
+          <div
+            ref={animalListRef}
+            aria-label="Listado de animales"
+            className="-mx-4 flex snap-x snap-mandatory gap-3.5 overflow-x-auto overscroll-x-contain scroll-px-4 px-4 pb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0 md:grid md:snap-none md:grid-cols-2 md:overflow-visible md:pb-0 lg:grid-cols-3 lg:gap-5 xl:grid-cols-4"
+          >
+            {loading
+              ? Array.from({length: 8}).map((_,index) => (
+                  <div key={index} className="w-[min(77vw,300px)] shrink-0 snap-start md:w-auto"><AnimalSkeleton /></div>
+                ))
+              : filteredAnimals.map((animal,index) => (
+                  <div key={animal.id ?? index} className="w-[min(77vw,300px)] min-w-0 shrink-0 snap-start md:w-auto"><AnimalCard animal={animal} /></div>
+                ))}
+          </div>
         )}
 
         {/* =============================

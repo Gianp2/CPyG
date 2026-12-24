@@ -1,5 +1,6 @@
 import { memo, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { getAnimalImages } from "../../utils/animalImages";
 import {
   ArrowUpRight,
@@ -9,19 +10,28 @@ import {
   VenusAndMars,
   MessageCircle,
   X,
-  CheckCircle2,
-  Heart,
   Maximize2,
   Images,
   ChevronLeft,
   ChevronRight,
+  ArrowRight,
 } from "lucide-react";
 
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=800&q=80";
+// Mostramos solamente fotos reales de la ficha. Si falta una, usamos un estado neutro.
+function AnimalPhoto({ src, alt, className, loading }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return (
+    <span className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#E8EEE4] text-[#617763]">
+      <PawPrint size={36} strokeWidth={1.3} aria-hidden="true" />
+      <span className="text-xs font-medium">Foto no disponible</span>
+    </span>
+  );
+  return <img src={src} alt={alt} loading={loading} decoding="async" onError={() => setFailed(true)} className={className} />;
+}
 
 function AnimalCard({ animal }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const reducedMotion = useReducedMotion();
   const [isImageOpen, setIsImageOpen] = useState(false);
   const [imageIndex, setImageIndex] = useState(0);
   const titleId = useId();
@@ -38,7 +48,7 @@ function AnimalCard({ animal }) {
     "Muy pronto compartiremos más información sobre este animalito.";
 
   const storedImages = getAnimalImages(animal);
-  const images = storedImages.length ? storedImages : [FALLBACK_IMAGE];
+  const images = storedImages.length ? storedImages : [null];
   const activeIndex = Math.min(imageIndex, images.length - 1);
   const currentImage = images[activeIndex];
   const stepImage = (step) => setImageIndex((index) => (index + step + images.length) % images.length);
@@ -110,7 +120,10 @@ function AnimalCard({ animal }) {
         const first = focusableElements[0];
         const last = focusableElements[focusableElements.length - 1];
 
-        if (first === last) {
+        if (!activeDialog.contains(document.activeElement)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        } else if (first === last) {
           event.preventDefault();
           first.focus();
         } else if (event.shiftKey && document.activeElement === first) {
@@ -147,128 +160,38 @@ function AnimalCard({ animal }) {
   const openDetails = (event) => {
     openButtonRef.current = event.currentTarget;
     setImageIndex(0);
+    setIsImageOpen(false);
     setIsModalOpen(true);
   };
 
-  const handleImageError = (event) => {
-    if (event.currentTarget.src !== FALLBACK_IMAGE) event.currentTarget.src = FALLBACK_IMAGE;
-  };
 
   return (
     <>
-      {/* CARD */}
-      <article
-        className="
-          group relative flex h-full min-w-0 flex-col overflow-hidden
-          rounded-[20px] sm:rounded-[22px] border border-[#E4E9E1] bg-white
-          shadow-[0_4px_20px_rgba(52,78,65,0.05)]
-          transition-all duration-300
-          hover:-translate-y-1 hover:border-[#A3B18A]/70
-          hover:shadow-[0_10px_28px_rgba(52,78,65,0.10)]
-        "
-      >
-        {/* Imagen */}
-        <button
-          type="button"
-          onClick={openDetails}
-          aria-label={`Ver detalles de ${nombre}`}
-          aria-haspopup="dialog"
-          className="relative block aspect-[4/4.15] w-full cursor-pointer overflow-hidden bg-[#E8EEE5] text-left focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white sm:aspect-[4/3.75]"
-        >
-          <img
-            key={images[0]}
-            src={images[0]}
-            alt={`Foto de ${nombre}`}
-            loading="lazy"
-            onError={handleImageError}
-            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
-          />
-
-          <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1E3326]/35 via-transparent to-transparent" />
-
-          {images.length > 1 && (
-            <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#344E41]/90 px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-sm">
+      <article className="group/card flex h-full min-w-0 flex-col rounded-[24px] border border-[#E3E8DF] bg-white p-2 shadow-[0_6px_22px_rgba(52,78,65,.05)] transition-[border-color,box-shadow] duration-300 hover:border-[#A3B18A] hover:shadow-[0_12px_30px_rgba(52,78,65,.12)]">
+        <button type="button" onClick={openDetails} aria-label={`Ver detalles de ${nombre}`} aria-haspopup="dialog" className="relative block aspect-[5/5] w-full overflow-hidden rounded-[18px] bg-[#E8EEE4] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#588157]">
+          <AnimalPhoto key={images[0]} src={images[0]} alt={`Foto de ${nombre}`} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 ease-out motion-safe:group-hover/card:scale-[1.045]" />
+          {storedImages.length > 1 && (
+            <span className="pointer-events-none absolute left-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-[#25392C]/80 px-2.5 py-1.5 text-xs font-medium text-white backdrop-blur-md">
               <Images size={14} aria-hidden="true" /> {images.length} fotos
             </span>
           )}
-
-          {animal?.edad && (
-            <span
-              className="
-                absolute bottom-3 left-3 rounded-full bg-[#344E41]/95
-                px-3 py-1.5 text-[11px] font-medium text-white
-                backdrop-blur-md sm:bottom-4 sm:left-4 sm:text-xs
-              "
-            >
-              {animal.edad}
-            </span>
-          )}
+          <span className="pointer-events-none absolute bottom-2.5 right-2.5 flex size-10 items-center justify-center rounded-full border border-white/60 bg-white/90 text-[#344E41] shadow-sm backdrop-blur-md transition-colors group-hover/card:bg-white">
+            <ArrowUpRight size={19} strokeWidth={1.8} aria-hidden="true" />
+          </span>
         </button>
-
-        {/* Contenido */}
-        <div className="flex flex-1 flex-col p-3.5 sm:p-5">
-          <div className="mb-2 flex items-start justify-between gap-2">
-            <h3
-              className="
-                min-w-0 break-words font-serif text-[21px] font-semibold
-                leading-tight tracking-tight text-[#344E41] sm:text-[27px]
-              "
-            >
-              {nombre}
-            </h3>
-
-            <PawPrint
-              size={19}
-              strokeWidth={1.6}
-              className="mt-1 hidden shrink-0 text-[#A3B18A] sm:block"
-            />
-          </div>
-
-          <p
-            className="
-              mb-4 line-clamp-3 flex-1 text-[12px] leading-relaxed
-              text-[#5F6D63] sm:text-[14px]
-            "
-          >
-            {descripcion}
-          </p>
-
-          {(animal?.sexo || animal?.tamaño) && (
-            <div className="mb-4 flex flex-wrap gap-1.5">
-              {animal?.sexo && (
-                <span className="inline-flex items-center gap-1 rounded-lg bg-[#F3F5EF] px-2 py-1 text-[10px] font-medium text-[#58705B] sm:px-2.5 sm:py-1.5 sm:text-xs">
-                  <VenusAndMars size={12} />
-                  {animal.sexo}
-                </span>
-              )}
-
-              {animal?.tamaño && (
-                <span className="inline-flex items-center gap-1 rounded-lg bg-[#F3F5EF] px-2 py-1 text-[10px] font-medium text-[#58705B] sm:px-2.5 sm:py-1.5 sm:text-xs">
-                  <Ruler size={12} />
-                  {animal.tamaño}
-                </span>
-              )}
+        <div className="flex flex-1 flex-col px-3 pb-3 pt-4 sm:px-4 sm:pb-4">
+          <h3 className="mb-2 min-w-0 break-words font-serif text-[26px] font-semibold leading-tight tracking-tight text-[#344E41]">{nombre}</h3>
+          {characteristics.length > 0 && (
+            <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] font-medium text-[#526B55]">
+              {characteristics.map(({label,value,icon:Icon}) => (
+                <span key={label} className="inline-flex min-w-0 items-center gap-1.5"><Icon size={14} strokeWidth={1.8} className="shrink-0" aria-hidden="true" /><span className="break-words">{value}</span></span>
+              ))}
             </div>
           )}
-
-          <div className="mb-3.5 h-px bg-[#E9EDE6]" />
-
-          <button
-            type="button"
-            onClick={openDetails}
-            aria-haspopup="dialog"
-            className="
-              group/btn mt-auto flex w-full items-center justify-center gap-2
-              min-h-11 rounded-xl bg-[#588157] px-2.5 py-3 text-[12px] font-semibold text-white
-              transition-all duration-300 hover:bg-[#344E41] active:scale-[0.98]
-              sm:rounded-2xl sm:py-3.5 sm:text-sm
-            "
-          >
+          <p className="mb-4 line-clamp-2 min-h-[2.8em] text-[13px] leading-[1.5] text-[#637367]">{descripcion}</p>
+          <button type="button" onClick={openDetails} aria-label={`Conocer más a ${nombre}`} aria-haspopup="dialog" className="group/btn mt-auto flex min-h-12 w-full items-center justify-between gap-2 rounded-[14px] bg-[#EDF2E9] px-3.5 text-left text-[13px] font-semibold text-[#344E41] transition-colors hover:bg-[#344E41] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#588157] active:bg-[#344E41] active:text-white">
             Conocer más
-            <ArrowUpRight
-              size={16}
-              className="transition-transform duration-300 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5"
-            />
+            <ArrowRight size={18} strokeWidth={1.8} className="shrink-0 transition-transform motion-safe:group-hover/btn:translate-x-0.5" aria-hidden="true" />
           </button>
         </div>
       </article>
@@ -287,292 +210,65 @@ function AnimalCard({ animal }) {
               }
             }}
           >
-            <div
+            <motion.div
+              initial={reducedMotion ? false : { opacity: 0, y: 10, scale: .99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: .22, ease: "easeOut" }}
               ref={dialogRef}
               role="dialog"
               aria-modal="true"
               aria-labelledby={titleId}
               aria-hidden={isImageOpen ? true : undefined}
-              className="
-                relative flex w-full max-w-[760px] flex-col overflow-hidden
-                rounded-[22px] bg-[#FDFEFC]
-                shadow-[0_25px_90px_rgba(0,0,0,0.25)]
-                sm:rounded-[28px]
-              "
+              className="relative flex w-full max-w-[900px] flex-col overflow-hidden rounded-[24px] bg-[#FDFEFC] shadow-[0_25px_90px_rgba(0,0,0,.24)] sm:rounded-[28px]"
               style={{ maxHeight: "calc(100dvh - 16px)", display: isImageOpen ? "none" : undefined }}
             >
-              {/* Botón cerrar */}
-              <button
-                ref={closeButtonRef}
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                aria-label="Cerrar detalles"
-                className="
-                  absolute right-3 top-3 z-30 flex h-9 w-9 items-center justify-center
-                  rounded-full bg-white/95 text-[#344E41] shadow-md transition-all
-                  hover:bg-white hover:scale-105 active:scale-95
-                  sm:right-5 sm:top-5 sm:h-10 sm:w-10
-                "
-              >
-                <X size={19} />
-              </button>
-
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                {/* Hero de imagen */}
-                <div
-                  className="
-                    relative flex w-full items-center justify-center overflow-hidden
-                    bg-[#DCE5D8]
-                    h-[210px]
-                    min-[390px]:h-[240px]
-                    sm:h-[300px]
-                    md:h-[340px]
-                  "
-                >
-                  {/* Fondo blur */}
-                  <div
-                    className="absolute inset-0 scale-110 bg-cover bg-center opacity-70 blur-3xl"
-                    style={{ backgroundImage: `url("${currentImage}")` }}
-                  />
-                  <div className="absolute inset-0 bg-[#17251C]/15" />
-
-                  {/* Imagen completa sin deformar */}
-                  <button
-                    ref={imageButtonRef}
-                    type="button"
-                    onClick={() => setIsImageOpen(true)}
-                    aria-label={`Ver foto completa de ${nombre}`}
-                    aria-haspopup="dialog"
-                    className="relative z-10 flex h-full w-full cursor-zoom-in items-center justify-center px-2 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white sm:px-4"
-                  >
-                    <img
-                      key={currentImage}
-                      src={currentImage}
-                      alt={`Foto ${activeIndex + 1} de ${nombre}`}
-                      onError={handleImageError}
-                      className="h-full max-h-full w-auto max-w-full object-contain"
-                    />
-                    <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#142219]/85 px-3 py-2 text-[11px] font-semibold text-white shadow-sm backdrop-blur-md sm:left-5 sm:top-5 sm:text-xs">
-                      <Maximize2 size={15} aria-hidden="true" />
-                      Ver foto completa
-                    </span>
-                  </button>
-
-                  {images.length > 1 && (
-                    <>
-                      <button type="button" aria-label="Foto anterior" onClick={() => stepImage(-1)} className="absolute left-2 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#142219]/80 text-white shadow-sm hover:bg-[#142219] sm:left-4 sm:h-11 sm:w-11">
-                        <ChevronLeft size={22} />
-                      </button>
-                      <button type="button" aria-label="Foto siguiente" onClick={() => stepImage(1)} className="absolute right-2 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#142219]/80 text-white shadow-sm hover:bg-[#142219] sm:right-4 sm:h-11 sm:w-11">
-                        <ChevronRight size={22} />
-                      </button>
-                    </>
-                  )}
-
-                  {/* Gradiente inferior */}
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-32 bg-gradient-to-t from-[#17251C]/90 via-[#17251C]/35 to-transparent" />
-
-                  {/* Nombre */}
-                  <div className="pointer-events-none absolute bottom-4 left-5 right-5 z-20 sm:bottom-7 sm:left-9">
-                    <h2
-                      id={titleId}
-                      className="
-                        break-words font-serif text-[31px] font-semibold
-                        leading-tight tracking-tight text-white sm:text-[42px]
-                      "
-                    >
-                      {nombre}
-                    </h2>
-                  </div>
+              <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[#E7ECE3] bg-white px-4 py-3 sm:px-6 sm:py-4">
+                <div className="min-w-0">
+                  <h2 id={titleId} className="break-words font-serif text-[26px] font-semibold leading-tight text-[#344E41] sm:text-[32px]">{nombre}</h2>
                 </div>
-
-                {images.length > 1 && (
-                  <div className="flex items-center justify-center gap-2.5 border-b border-[#E5EBE2] bg-[#F5F8F3] px-4 py-3" aria-label="Galería de fotos">
-                    {images.map((url, index) => (
-                      <button key={url} type="button" onClick={() => setImageIndex(index)} aria-label={`Ver foto ${index + 1} de ${images.length}`} aria-pressed={activeIndex === index} className={`h-14 w-[72px] overflow-hidden rounded-xl border-2 p-[2px] transition-colors sm:h-16 sm:w-20 ${activeIndex === index ? "border-[#588157]" : "border-transparent hover:border-[#A3B18A]"}`}>
-                        <img src={url} alt="" loading="lazy" onError={handleImageError} className="h-full w-full rounded-lg object-cover" />
+                <button ref={closeButtonRef} type="button" onClick={() => setIsModalOpen(false)} aria-label="Cerrar detalles" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#EEF2EA] text-[#344E41] transition-colors hover:bg-[#DFE9D9]"><X size={21} /></button>
+              </header>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                <div className="grid gap-5 p-3 sm:gap-6 sm:p-6 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:items-start">
+                  <div className="min-w-0">
+                    <div className="relative flex h-[clamp(250px,62vw,390px)] w-full items-center justify-center overflow-hidden rounded-[19px] bg-[#E8EEE4] md:h-[390px]">
+                      {currentImage && <div className="pointer-events-none absolute inset-0 scale-110 bg-cover bg-center opacity-40 blur-3xl" style={{ backgroundImage: `url("${currentImage}")` }} />}
+                      <button ref={imageButtonRef} type="button" disabled={!currentImage} onClick={() => setIsImageOpen(true)} aria-label={`Ver foto completa de ${nombre}`} aria-haspopup="dialog" className="relative z-10 flex h-full w-full cursor-zoom-in items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white disabled:cursor-default">
+                        <AnimalPhoto key={currentImage} src={currentImage} alt={`Foto ${activeIndex + 1} de ${nombre}`} className="h-full w-full object-contain" />
+                        {currentImage && <span className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-full border border-white/30 bg-[#25392C]/90 px-3 py-2.5 text-xs font-semibold text-white backdrop-blur-md"><Maximize2 size={15} aria-hidden="true" /> Ver foto completa</span>}
                       </button>
-                    ))}
-                    <span className="ml-1 text-xs font-semibold tabular-nums text-[#617265]" aria-live="polite">{activeIndex + 1}/{images.length}</span>
+                      {images.length > 1 && <>
+                        <button type="button" aria-label="Foto anterior" onClick={() => stepImage(-1)} className="absolute left-2 top-1/2 z-20 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[#344E41] shadow-md hover:bg-white"><ChevronLeft size={23} /></button>
+                        <button type="button" aria-label="Foto siguiente" onClick={() => stepImage(1)} className="absolute right-2 top-1/2 z-20 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[#344E41] shadow-md hover:bg-white"><ChevronRight size={23} /></button>
+                      </>}
+                    </div>
+                    {images.length > 1 && <div className="mt-3 flex items-center justify-center gap-2" aria-label="Galería de fotos">
+                      {images.map((url,index) => <button key={url} type="button" onClick={() => setImageIndex(index)} aria-label={`Ver foto ${index+1} de ${images.length}`} aria-pressed={activeIndex === index} className={`h-16 w-[78px] overflow-hidden rounded-xl border-2 p-0.5 transition-colors ${activeIndex === index ? "border-[#588157]" : "border-transparent hover:border-[#A3B18A]"}`}><AnimalPhoto src={url} alt="" loading="lazy" className="h-full w-full rounded-lg object-cover" /></button>)}
+                      <span className="text-xs font-semibold tabular-nums text-[#617265]" aria-live="polite">{activeIndex+1}/{images.length}</span>
+                    </div>}
                   </div>
-                )}
-
-                {/* Contenido */}
-                <div className="px-4 pb-7 pt-5 sm:px-9 sm:pb-9 sm:pt-8">
-                  {/* Características centradas */}
-                  {characteristics.length > 0 && (
-                    <div
-                      className="
-                        mx-auto mb-6 flex w-full max-w-[560px] flex-wrap
-                        items-stretch justify-center gap-2.5 sm:mb-9 sm:gap-3
-                      "
-                    >
-                      {characteristics.map((item) => {
-                        const Icon = item.icon;
-
-                        return (
-                          <div
-                            key={item.label}
-                            className="
-                              flex min-w-0 basis-[calc(50%-5px)] flex-col items-center
-                              justify-center rounded-[15px] border border-[#E5EBE2]
-                              bg-[#F5F8F3] px-2 py-3 text-center
-                              sm:basis-[165px] sm:rounded-[18px] sm:px-4 sm:py-5
-                            "
-                          >
-                            <div
-                              className="
-                                mb-1.5 flex h-8 w-8 items-center justify-center
-                                rounded-[10px] bg-white text-[#588157]
-                                shadow-[0_2px_6px_rgba(52,78,65,0.06)]
-                                sm:mb-2.5 sm:h-10 sm:w-10
-                              "
-                            >
-                              <Icon size={17} strokeWidth={1.7} />
-                            </div>
-
-                            <span
-                              className="
-                                mb-1 text-[9px] font-semibold uppercase
-                                tracking-[0.12em] text-[#89998C] sm:text-[10px]
-                              "
-                            >
-                              {item.label}
-                            </span>
-
-                            <span
-                              className="
-                                max-w-full break-words text-[12px] font-semibold
-                                leading-snug text-[#344E41] sm:text-[14px]
-                              "
-                            >
-                              {item.value}
-                            </span>
-                          </div>
-                        );
-                      })}
+                  <div className="min-w-0 px-1 pb-3 sm:px-0">
+                    {characteristics.length > 0 && <div className="mb-5 flex flex-wrap gap-2">
+                      {characteristics.map(({label,value,icon:Icon}) => <div key={label} className="flex min-w-0 flex-1 basis-[88px] items-center gap-2 rounded-[14px] border border-[#E4EAE0] bg-[#F4F7F1] px-3 py-3">
+                        <Icon size={19} strokeWidth={1.7} className="shrink-0 text-[#588157]" />
+                        <div className="min-w-0"><p className="text-[10px] font-medium text-[#647568]">{label}</p><p className="break-words text-xs font-semibold leading-tight text-[#344E41]">{value}</p></div>
+                      </div>)}
+                    </div>}
+                    <section className="mb-5">
+                      <h3 className="mb-2 font-serif text-[23px] font-semibold leading-tight text-[#344E41]">Conocé a {nombre}</h3>
+                      <p className="whitespace-pre-line break-words text-sm leading-[1.8] text-[#56695B]">{descripcion}</p>
+                    </section>
+                    <div className="rounded-[18px] bg-[#EEF3E9] p-4 sm:p-5">
+                      <h3 className="mb-1.5 font-serif text-xl font-semibold text-[#344E41]">¿Querés darle un hogar?</h3>
+                      <p className="text-sm leading-relaxed text-[#56695B]">Contactanos para iniciar una adopción responsable.</p>
                     </div>
-                  )}
-
-                  {/* Descripción */}
-                  <section className="mx-auto mb-6 max-w-[590px] sm:mb-8">
-                    <div className="mb-3 flex items-center gap-2.5 sm:mb-4 sm:gap-3">
-                      <div
-                        className="
-                          flex h-8 w-8 shrink-0 items-center justify-center
-                          rounded-[10px] bg-[#E9EDC9]/65 text-[#588157]
-                          sm:h-9 sm:w-9
-                        "
-                      >
-                        <PawPrint size={17} strokeWidth={1.8} />
-                      </div>
-
-                      <h3
-                        className="
-                          font-serif text-[21px] font-semibold leading-tight
-                          tracking-tight text-[#344E41] sm:text-[26px]
-                        "
-                      >
-                        Conocé a {nombre}
-                      </h3>
-                    </div>
-
-                    <p
-                      className="
-                        whitespace-pre-line text-[13px] leading-[1.8]
-                        text-[#657369] sm:text-[15px] sm:leading-[1.9]
-                      "
-                    >
-                      {descripcion}
-                    </p>
-                  </section>
-
-                  <div className="mx-auto mb-6 h-px max-w-[590px] bg-[#E6EBE2] sm:mb-8" />
-
-                  {/* Sección adopción */}
-                  <section
-                    className="
-                      relative mx-auto max-w-[590px] overflow-hidden rounded-[20px]
-                      bg-[#344E41] px-5 py-7 text-center text-white
-                      sm:rounded-[24px] sm:px-9 sm:py-9
-                    "
-                  >
-                    <PawPrint
-                      size={140}
-                      strokeWidth={0.7}
-                      className="pointer-events-none absolute -right-8 -top-8 rotate-[-20deg] text-white/[0.05]"
-                    />
-
-                    <div className="relative z-10">
-                      <div
-                        className="
-                          mx-auto mb-3 flex h-10 w-10 items-center justify-center
-                          rounded-xl border border-white/15 bg-white/10
-                          sm:mb-4 sm:h-12 sm:w-12
-                        "
-                      >
-                        <Heart size={21} className="text-[#E9EDC9]" />
-                      </div>
-
-                      <h3
-                        className="
-                          mb-2 font-serif text-[23px] font-semibold leading-tight
-                          tracking-tight sm:text-[30px]
-                        "
-                      >
-                        ¿Querés darle un hogar?
-                      </h3>
-
-                      <p
-                        className="
-                          mx-auto mb-5 max-w-[390px] text-[12px] leading-relaxed
-                          text-white/75 sm:mb-6 sm:text-sm
-                        "
-                      >
-                        {nombre} está esperando una familia. Una adopción puede
-                        cambiar su vida para siempre.
-                      </p>
-
-                      <a
-                        href={whatsappLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="
-                          inline-flex w-full items-center justify-center gap-2
-                          rounded-xl bg-white px-5 py-3.5 text-[12px] font-semibold
-                          text-[#344E41] shadow-md transition-all duration-300
-                          hover:bg-[#E9EDC9] active:scale-[0.98]
-                          sm:w-auto sm:rounded-2xl sm:px-8 sm:py-4 sm:text-sm
-                        "
-                      >
-                        <MessageCircle size={18} />
-                        Solicitar adopción
-                        <ArrowUpRight size={16} />
-                      </a>
-
-                      <div
-                        className="
-                          mt-4 flex items-center justify-center gap-1.5
-                          text-[10px] text-white/60 sm:text-[11px]
-                        "
-                      >
-                        <CheckCircle2 size={13} />
-                        Adopción responsable
-                      </div>
-                    </div>
-                  </section>
-
-                  <p
-                    className="
-                      mt-5 text-center text-[11px] leading-relaxed text-[#98A49A]
-                      sm:mt-7 sm:text-xs
-                    "
-                  >
-                    Cada adopción es una nueva oportunidad.
-                  </p>
+                  </div>
                 </div>
               </div>
-            </div>
+              <footer className="flex shrink-0 items-center justify-end border-t border-[#E7ECE3] bg-white/95 px-3 py-3 backdrop-blur-md sm:px-6 sm:py-4" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+                <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-[#344E41] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#588157] sm:w-auto"><MessageCircle size={19} /> Solicitar adopción <ArrowUpRight size={17} /></a>
+              </footer>
+            </motion.div>
 
             {isImageOpen && (
               <div
@@ -604,13 +300,7 @@ function AnimalCard({ animal }) {
                     if (event.target === event.currentTarget) closeImage();
                   }}
                 >
-                  <img
-                    key={currentImage}
-                    src={currentImage}
-                    alt={`Foto completa ${activeIndex + 1} de ${nombre}`}
-                    onError={handleImageError}
-                    className="block h-full w-full object-contain"
-                  />
+                  <AnimalPhoto key={currentImage} src={currentImage} alt={`Foto completa ${activeIndex + 1} de ${nombre}`} className="block h-full w-full object-contain" />
                   {images.length > 1 && (
                     <>
                       <button type="button" aria-label="Foto anterior" onClick={() => stepImage(-1)} className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#101913]/85 text-white shadow-md hover:bg-[#101913] sm:left-6">
