@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { animalService } from "../services/animalService";
+import { isSupportedPhoto } from "../services/imageService";
 import { Save, AlertCircle, Star, RefreshCw, X, Plus, Eye, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { getAnimalImages, MAX_ANIMAL_IMAGES } from "../utils/animalImages";
@@ -7,13 +8,15 @@ import { normalizeAnimalStatus } from "../utils/animalStatus";
 
 function PhotoPreview({ photo, index }) {
   const [preview, setPreview] = useState(photo.url || "");
+  const [previewFailed, setPreviewFailed] = useState(false);
   useEffect(() => {
+    setPreviewFailed(false);
     if (!photo.file) { setPreview(photo.url || ""); return; }
     const url = URL.createObjectURL(photo.file);
     setPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [photo.file, photo.url]);
-  return preview ? <img src={preview} alt={`Foto ${index + 1}`} className="h-full w-full object-cover" /> : null;
+  return preview && !previewFailed ? <img src={preview} alt={`Foto ${index + 1}`} onError={() => setPreviewFailed(true)} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center px-2 text-center text-xs text-brand-dark/75">{photo.file ? "Foto seleccionada · vista previa no disponible" : "Vista previa no disponible"}</div>;
 }
 
 const initialForm = (animal) => ({
@@ -30,6 +33,8 @@ export default function AnimalForm({ editingAnimal, onSuccess, onCancel, onBusyC
   const [formData, setFormData] = useState(() => initialForm(editingAnimal));
   const [photos, setPhotos] = useState(() => existingPhotos(editingAnimal));
   const [loading, setLoading] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [progress, setProgress] = useState("");
   const [showPreview, setShowPreview] = useState(false);
   const savingRef = useRef(false);
   const previewRef = useRef(null);
@@ -42,18 +47,19 @@ export default function AnimalForm({ editingAnimal, onSuccess, onCancel, onBusyC
   useEffect(() => {
     setFormData(initialForm(editingAnimal));
     setPhotos(existingPhotos(editingAnimal));
+    setSaveError("");
+    setProgress("");
     if (fileInputRef.current) fileInputRef.current.value = "";
     if (replaceInputRef.current) replaceInputRef.current.value = "";
   }, [editingAnimal]);
 
   const makePhoto = (file) => ({ id: `new:${nextIdRef.current++}`, file });
-  const isImage = (file) => file.type.startsWith("image/") || (!file.type && /\.(jpe?g|png|webp|gif|heic|heif|avif)$/i.test(file.name));
 
   const addPhotos = (event) => {
     const files = Array.from(event.target.files || []);
     event.target.value = "";
     if (!files.length || loading) return;
-    if (files.some((file) => !isImage(file))) return toast.error("Seleccioná únicamente imágenes.");
+    if (files.some((file) => !isSupportedPhoto(file))) return toast.error("Seleccioná únicamente imágenes.");
     if (files.length + photos.length > MAX_ANIMAL_IMAGES) {
       return toast.warning(`Podés agregar hasta ${MAX_ANIMAL_IMAGES - photos.length} ${MAX_ANIMAL_IMAGES - photos.length === 1 ? "foto" : "fotos"} más.`);
     }
@@ -65,7 +71,7 @@ export default function AnimalForm({ editingAnimal, onSuccess, onCancel, onBusyC
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || loading) return;
-    if (!isImage(file)) return toast.error("Seleccioná una imagen.");
+    if (!isSupportedPhoto(file)) return toast.error("Seleccioná una imagen.");
     const id = replaceIdRef.current;
     setPhotos((current) => current.map((photo) => photo.id === id ? { id, file } : photo));
   };
@@ -80,8 +86,8 @@ export default function AnimalForm({ editingAnimal, onSuccess, onCancel, onBusyC
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (savingRef.current) return;
-    if (!formData.nombre.trim() || !formData.edad.trim() || !formData.descripcion.trim()) {
-      return toast.warning("Completá el nombre, la edad y la descripción.");
+    if (!formData.nombre.trim() || (!editingAnimal && (!formData.edad.trim() || !formData.descripcion.trim()))) {
+      return toast.warning(editingAnimal ? "Completá el nombre del animal." : "Completá el nombre, la edad y la descripción.");
     }
     if (!photos.length) {
       return toast.warning("Atención", {
@@ -90,18 +96,28 @@ export default function AnimalForm({ editingAnimal, onSuccess, onCancel, onBusyC
       });
     }
 
+    setSaveError("");
     savingRef.current = true;
     setLoading(true);
     onBusyChange?.(true);
     try {
       const dataToSend = { ...formData, nombre: formData.nombre.trim(), edad: formData.edad.trim(), descripcion: formData.descripcion.trim() };
       const entries = photos.map(({ file, url }) => file ? { file } : { url });
+      const newCount = entries.filter(entry => entry.file).length;
+      let uploaded = 0;
+      setProgress(newCount ? `Subiendo foto 1 de ${newCount}…` : "Guardando ficha…");
+      const onPhotoResolved = (index, url) => {
+        const id = photos[index].id;
+        setPhotos(current => current.map(photo => photo.id === id ? { id, url } : photo));
+        uploaded++;
+        setProgress(uploaded < newCount ? `Subiendo foto ${uploaded + 1} de ${newCount}…` : "Guardando ficha…");
+      };
 
       if (editingAnimal) {
-        await animalService.update(editingAnimal.id, dataToSend, entries);
+        await animalService.update(editingAnimal.id, dataToSend, entries, onPhotoResolved);
         toast.success("¡Cambios guardados con éxito!");
       } else {
-        await animalService.create(dataToSend, entries);
+        await animalService.create(dataToSend, entries, onPhotoResolved);
         toast.success("¡Ficha creada correctamente!");
         
         // Resetear formulario
@@ -118,10 +134,17 @@ export default function AnimalForm({ editingAnimal, onSuccess, onCancel, onBusyC
       }
       onSuccess?.();
     } catch (error) {
-      toast.error(error.message || "Error inesperado");
+      const message = error?.code === "permission-denied" || error?.code === "unauthenticated"
+        ? "No tenés permiso para guardar. Volvé a iniciar sesión e intentá nuevamente."
+        : error?.code === "unavailable"
+        ? "La base de datos no está disponible. Revisá tu conexión y volvé a intentar."
+        : error?.message || "No se pudieron guardar los cambios.";
+      setSaveError(message);
+      toast.error(message);
     } finally {
       savingRef.current = false;
       setLoading(false);
+      setProgress("");
       onBusyChange?.(false);
     }
   };
@@ -130,13 +153,13 @@ export default function AnimalForm({ editingAnimal, onSuccess, onCancel, onBusyC
     "w-full min-h-11 rounded-xl border border-brand-border bg-white px-3.5 py-2.5 text-brand-dark outline-none transition-colors placeholder:text-[#9AA49A] focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15";
 
   return (
-    <form onSubmit={handleSubmit} lang="es-AR" className="text-brand-dark">
+    <form onSubmit={handleSubmit} lang="es-AR" className="text-brand-dark" aria-busy={loading}>
       <div className="space-y-6 p-4 sm:p-6">
       {/* Galería de fotos */}
       <fieldset disabled={loading} className="min-w-0 space-y-3">
         <legend className="text-sm font-semibold text-brand-dark">Fotos del animal</legend>
         <div className="flex items-center justify-between gap-2 text-xs text-[#6E7E70]">
-          <span>La primera foto será la portada.</span>
+          <span>La primera foto será la portada. Guardá los cambios para publicar las fotos nuevas.</span>
           <span className="shrink-0 font-semibold text-brand-primary">{photos.length}/{MAX_ANIMAL_IMAGES}</span>
         </div>
         <input type="file" hidden ref={fileInputRef} onChange={addPhotos} accept="image/*" multiple />
@@ -182,7 +205,7 @@ export default function AnimalForm({ editingAnimal, onSuccess, onCancel, onBusyC
           </label>
           <label className="block space-y-1.5 text-sm font-medium">
             Edad
-            <input type="text" required maxLength={60} placeholder="Ej.: 2 años" className={inputClasses} value={formData.edad} onChange={(e) => setFormData({ ...formData, edad: e.target.value })} />
+            <input type="text" required={!editingAnimal} maxLength={60} placeholder="Ej.: 2 años" className={inputClasses} value={formData.edad} onChange={(e) => setFormData({ ...formData, edad: e.target.value })} />
           </label>
           <label className="block space-y-1.5 text-sm font-medium">
             Tamaño
@@ -209,7 +232,7 @@ export default function AnimalForm({ editingAnimal, onSuccess, onCancel, onBusyC
         </label>
         <label className="block space-y-1.5 text-sm font-medium">
           Descripción
-          <textarea required rows={4} maxLength={Math.max(500, String(editingAnimal?.descripcion ?? "").length)} spellCheck lang="es-AR" placeholder="Contá cómo es el animal, qué cuidados necesita y cómo se lleva con otros animales…" className={`${inputClasses} resize-y`} value={formData.descripcion} onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })} />
+          <textarea required={!editingAnimal} rows={4} maxLength={Math.max(500, String(editingAnimal?.descripcion ?? "").length)} spellCheck lang="es-AR" placeholder="Contá cómo es el animal, qué cuidados necesita y cómo se lleva con otros animales…" className={`${inputClasses} resize-y`} value={formData.descripcion} onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })} />
           <span className="flex justify-between gap-2 text-xs font-normal text-[#758478]"><span>Revisá las sugerencias del corrector del teclado.</span><span className="shrink-0 tabular-nums">{formData.descripcion.length}/{Math.max(500, String(editingAnimal?.descripcion ?? "").length)}</span></span>
         </label>
       </fieldset>
@@ -232,11 +255,13 @@ export default function AnimalForm({ editingAnimal, onSuccess, onCancel, onBusyC
       )}
       </div>
       <footer className="sticky bottom-0 z-10 border-t border-brand-border bg-[#FDFEFC]/95 p-4 backdrop-blur-md sm:px-6">
+        {saveError && <p role="alert" className="mb-3 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">{saveError}</p>}
+        {loading && <p role="status" className="mb-3 text-center text-xs font-medium text-brand-primary">{progress || "Preparando fotos…"} No cierres esta ventana.</p>}
         <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
           <button type="button" disabled={loading} onClick={() => setShowPreview((value) => !value)} aria-expanded={showPreview} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand-border bg-white px-3 text-sm font-semibold hover:bg-brand-light/30 disabled:opacity-50"><Eye size={17} />{showPreview ? "Ocultar vista" : "Vista previa"}</button>
           <button type="button" disabled={loading} onClick={onCancel} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-brand-border bg-white px-3 text-sm font-semibold hover:bg-brand-light/30 disabled:opacity-50">Cancelar</button>
           <button type="submit" disabled={loading} className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-dark px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-primary disabled:opacity-60">
-            {loading ? <><LoaderCircle size={19} className="animate-spin" /> Guardando…</> : <><Save size={18} />{editingAnimal ? "Guardar cambios" : "Crear ficha"}</>}
+            {loading ? <><LoaderCircle size={19} className="animate-spin" /> {progress || "Guardando…"}</> : <><Save size={18} />{editingAnimal ? "Guardar cambios" : "Crear ficha"}</>}
           </button>
         </div>
       </footer>

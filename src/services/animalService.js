@@ -65,9 +65,9 @@ export const animalService = {
   },
 
   // Subimos todas las fotos antes de modificar el documento.
-  async create(animalData, images) {
+  async create(animalData, images, onPhotoResolved) {
     try {
-      const imagenesURL = await resolveAnimalImages(images, uploadImageToCloudinary);
+      const imagenesURL = await resolveAnimalImages(images, uploadImageToCloudinary, onPhotoResolved);
       const docRef = await addDoc(collection(db, COLLECTION_NAME), {
         nombre: animalData.nombre,
         edad: animalData.edad,
@@ -86,9 +86,9 @@ export const animalService = {
     }
   },
 
-  async update(id, animalData, images) {
+  async update(id, animalData, images, onPhotoResolved) {
     try {
-      const imagenesURL = await resolveAnimalImages(images, uploadImageToCloudinary);
+      const imagenesURL = await resolveAnimalImages(images, uploadImageToCloudinary, onPhotoResolved);
       const docRef = doc(db, COLLECTION_NAME, id);
       await updateDoc(docRef, {
         ...animalData,
