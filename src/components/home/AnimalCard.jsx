@@ -2,6 +2,7 @@ import { memo, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { getAnimalImages } from "../../utils/animalImages";
+import { lockPageScroll } from "../../utils/lockPageScroll";
 import {
   ArrowUpRight,
   PawPrint,
@@ -88,9 +89,8 @@ function AnimalCard({ animal }) {
   useEffect(() => {
     if (!isModalOpen) return;
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeButtonRef.current?.focus();
+    const unlockPage = lockPageScroll();
+    closeButtonRef.current?.focus({ preventScroll: true });
 
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
@@ -139,16 +139,16 @@ function AnimalCard({ animal }) {
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockPage();
       window.removeEventListener("keydown", handleKeyDown);
-      openButtonRef.current?.focus();
+      openButtonRef.current?.focus({ preventScroll: true });
     };
   }, [isModalOpen, images.length]);
 
   useEffect(() => {
     if (!isModalOpen) return;
     if (isImageOpen) {
-      closeImageRef.current?.focus();
+      closeImageRef.current?.focus({ preventScroll: true });
     }
   }, [isImageOpen, isModalOpen]);
 
@@ -276,7 +276,7 @@ function AnimalCard({ animal }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label={`Foto completa de ${nombre}`}
-                className="absolute inset-0 z-40 flex h-dvh w-full flex-col bg-[#101913] text-white"
+                className="photo-viewer z-40 bg-[#101913] text-white"
               >
                 <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3 sm:px-7 sm:py-4" style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}>
                   <div className="flex min-w-0 items-center gap-3">
@@ -294,13 +294,13 @@ function AnimalCard({ animal }) {
                   </button>
                 </div>
                 <div
-                  className="relative flex min-h-0 flex-1 items-center justify-center px-2 pb-3 sm:px-5 sm:pb-5"
+                  className="photo-viewer-stage px-2 pb-3 sm:px-5 sm:pb-5"
                   style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
                   onMouseDown={(event) => {
                     if (event.target === event.currentTarget) closeImage();
                   }}
                 >
-                  <AnimalPhoto key={currentImage} src={currentImage} alt={`Foto completa ${activeIndex + 1} de ${nombre}`} className="block h-full w-full object-contain" />
+                  <AnimalPhoto key={currentImage} src={currentImage} alt={`Foto completa ${activeIndex + 1} de ${nombre}`} className="photo-viewer-image" />
                   {images.length > 1 && (
                     <>
                       <button type="button" aria-label="Foto anterior" onClick={() => stepImage(-1)} className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#101913]/85 text-white shadow-md hover:bg-[#101913] sm:left-6">

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { lockPageScroll } from "../../utils/lockPageScroll";
 import { motion, useReducedMotion } from "framer-motion";
 import { Heart, Wallet, ShoppingBag, Ticket, Star, Calendar, Package, Copy, Check, ArrowUpRight, ChevronLeft, ChevronRight, X, Pause, Play } from "lucide-react";
 
@@ -93,8 +94,7 @@ export default function Donations() {
 
   useEffect(() => {
     if (!viewerOpen) return;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockPage = lockPageScroll();
     closeButton.current?.focus({ preventScroll: true });
     const handleKey = (event) => {
       if (event.key === "Escape") { event.preventDefault(); setViewerOpen(false); }
@@ -110,7 +110,7 @@ export default function Donations() {
       }
     };
     window.addEventListener("keydown",handleKey);
-    return () => { document.body.style.overflow = overflow; window.removeEventListener("keydown",handleKey); galleryButton.current?.focus({ preventScroll: true }); };
+    return () => { unlockPage(); window.removeEventListener("keydown",handleKey); galleryButton.current?.focus({ preventScroll: true }); };
   }, [viewerOpen]);
 
   const reveal = reduceMotion ? {} : { initial: { opacity: 0, y: 14 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, amount: .12 }, transition: { duration: .4 } };
@@ -220,13 +220,13 @@ export default function Donations() {
       </div>
 
       {viewerOpen && createPortal(
-        <div ref={viewerRef} role="dialog" aria-modal="true" aria-label="Galería de actividades solidarias" className="fixed inset-0 z-[9999] flex h-dvh flex-col bg-[#101913] text-white">
+        <div ref={viewerRef} role="dialog" aria-modal="true" aria-label="Galería de actividades solidarias" className="photo-viewer z-[9999] bg-[#101913] text-white">
           <header className="flex shrink-0 items-center justify-between gap-3 px-4 py-3 sm:px-7" style={{paddingTop:"max(0.75rem, env(safe-area-inset-top))"}}>
             <div className="min-w-0"><h2 className="truncate font-sans text-base font-semibold sm:text-lg">{slideTitle}</h2><p className="text-xs text-white/70" aria-live="polite">{activeSlide+1} de {CAROUSEL_IMAGES.length} fotos</p></div>
             <button ref={closeButton} type="button" aria-label="Cerrar galería" onClick={() => setViewerOpen(false)} className="flex size-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 hover:bg-white/20"><X size={22} /></button>
           </header>
-          <div className="relative flex min-h-0 flex-1 items-center justify-center px-2 pb-4 sm:px-5" style={{paddingBottom:"max(1rem, env(safe-area-inset-bottom))"}} onMouseDown={(event) => { if (event.target === event.currentTarget) setViewerOpen(false); }}>
-            <img key={slide.url} src={`/${slide.url}`} alt={slideTitle} className="h-full w-full object-contain" />
+          <div className="photo-viewer-stage px-2 pb-4 sm:px-5" style={{paddingBottom:"max(1rem, env(safe-area-inset-bottom))"}} onMouseDown={(event) => { if (event.target === event.currentTarget) setViewerOpen(false); }}>
+            <img key={slide.url} src={`/${slide.url}`} alt={slideTitle} className="photo-viewer-image" />
             <button type="button" aria-label="Foto anterior" onClick={() => changeSlide(-1)} className="absolute left-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#101913]/85 text-white hover:bg-[#101913]"><ChevronLeft size={24} /></button>
             <button type="button" aria-label="Foto siguiente" onClick={() => changeSlide(1)} className="absolute right-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#101913]/85 text-white hover:bg-[#101913]"><ChevronRight size={24} /></button>
           </div>

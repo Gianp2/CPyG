@@ -119,3 +119,42 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Visor de imágenes: cada fila queda contenida dentro de la pantalla visible. */
+.photo-viewer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  box-sizing: border-box;
+  overflow: hidden;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+}
+.photo-viewer-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.photo-viewer-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+.photo-viewer::-webkit-scrollbar, .photo-viewer-stage::-webkit-scrollbar {
+  display: none;
+}
