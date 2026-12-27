@@ -1,23 +1,33 @@
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, AlertTriangle, ArrowUpRight, ArrowRight } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { Menu, X, AlertTriangle, ArrowUpRight, ChevronRight, House, HeartHandshake, Info, Mail, PawPrint } from "lucide-react";
 import { Link } from "react-router-dom";
 import Button from "../ui/Button";
-import LogoImg from "../../img/logo.jpg"; 
+import LogoImg from "../../img/logo.jpg";
+import { lockPageScroll } from "../../utils/lockPageScroll";
 
 const NAV_LINKS = [
-  { name: "Inicio", href: "#inicio" },
-  { name: "Nosotros", href: "#about" },
-  { name: "Donaciones", href: "#donations" },
-  { name: "Contacto", href: "#contact" },
+  { name: "Inicio", href: "#inicio", icon: House },
+  { name: "Nosotros", href: "#about", icon: Info },
+  { name: "Donaciones", href: "#donations", icon: HeartHandshake },
+  { name: "Contacto", href: "#contact", icon: Mail },
 ];
 
 export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+  const reducedMotion = useReducedMotion();
+  const toggleRef = useRef(null);
+  const panelRef = useRef(null);
+  const closeRef = useRef(null);
+  const pendingSection = useRef(null);
+
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 10);
+    const handleScroll = () => {
+      if (document.body.style.position !== "fixed") setIsScrolled(window.scrollY > 10);
+    };
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
@@ -25,10 +35,30 @@ export default function Header() {
 
   useEffect(() => {
     if (!isMobileMenuOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockPageScroll();
+    const app = document.getElementById("root");
+    const wasInert = app?.inert ?? false;
+    if (app) app.inert = true;
+    closeRef.current?.focus({ preventScroll: true });
+
     const onKeyDown = (event) => {
-      if (event.key === "Escape") setIsMobileMenuOpen(false);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setIsMobileMenuOpen(false);
+      }
+      if (event.key === "Tab") {
+        const controls = Array.from(panelRef.current?.querySelectorAll("a[href], button:not([disabled])") ?? []);
+        if (!controls.length) return;
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (event.shiftKey && (document.activeElement === first || !panelRef.current?.contains(document.activeElement))) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !panelRef.current?.contains(document.activeElement))) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
     };
     const desktop = window.matchMedia("(min-width: 1280px)");
     const onResize = () => {
@@ -37,23 +67,32 @@ export default function Header() {
     window.addEventListener("keydown", onKeyDown);
     desktop.addEventListener("change", onResize);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      if (app) app.inert = wasInert;
+      unlock();
       window.removeEventListener("keydown", onKeyDown);
       desktop.removeEventListener("change", onResize);
+      const href = pendingSection.current;
+      pendingSection.current = null;
+      if (href) {
+        document.querySelector(href)?.scrollIntoView({
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+        });
+      } else if (!desktop.matches) {
+        toggleRef.current?.focus({ preventScroll: true });
+      }
     };
   }, [isMobileMenuOpen]);
 
   const scrollToSection = (e, href) => {
     e.preventDefault();
-    setIsMobileMenuOpen(false);
-    const section = document.querySelector(href);
-    if (section) {
-      requestAnimationFrame(() =>
-        section.scrollIntoView({
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
-        })
-      );
+    if (isMobileMenuOpen) {
+      pendingSection.current = href;
+      setIsMobileMenuOpen(false);
+      return;
     }
+    document.querySelector(href)?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+    });
   };
 
   return (
@@ -129,82 +168,117 @@ export default function Header() {
         {/* Mobile Toggle Button */}
         <button
           type="button"
-          className="xl:hidden flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-brand-border bg-white/80 text-brand-dark transition-colors hover:bg-brand-light/50"
-          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          ref={toggleRef}
+          className="xl:hidden flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-brand-dark/10 bg-white/65 text-brand-dark shadow-sm backdrop-blur-md transition-all hover:bg-brand-light/60 active:scale-95"
+          onClick={() => setIsMobileMenuOpen((open) => !open)}
           aria-label={isMobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
           aria-expanded={isMobileMenuOpen}
-          aria-controls="mobile-navigation"
+          aria-controls={isMobileMenuOpen ? "mobile-navigation" : undefined}
+          aria-haspopup="dialog"
         >
-          {isMobileMenuOpen ? <X size={23} /> : <Menu size={23} />}
+          {isMobileMenuOpen ? <X size={23} strokeWidth={1.8} /> : <Menu size={24} strokeWidth={1.8} />}
         </button>
       </nav>
 
-      {/* Mobile Menu Overlay */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ type: "tween", duration: 0.4 }}
-            id="mobile-navigation"
-            className="fixed inset-0 w-full h-dvh bg-brand-bg xl:hidden z-60 flex flex-col"
-          >
-            <div className="flex shrink-0 justify-between items-center px-6 h-20 border-b border-brand-border bg-white/70">
-               <span className="font-serif font-semibold text-2xl text-brand-dark">Menú</span>
-               <button onClick={() => setIsMobileMenuOpen(false)} type="button" aria-label="Cerrar menú" className="flex h-11 w-11 items-center justify-center rounded-xl border border-brand-border bg-white text-brand-dark">
-                <X size={28} />
-               </button>
-            </div>
+      {/* Portal: el glass del header no crea un límite para el menú móvil. */}
+      {createPortal(
+        <AnimatePresence>
+          {isMobileMenuOpen && (
+            <motion.div
+              key="mobile-menu"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, pointerEvents: "none" }}
+              transition={{ duration: reducedMotion ? 0 : 0.22 }}
+              className="fixed inset-0 z-[100] flex h-dvh w-full items-start justify-end overflow-hidden overscroll-none xl:hidden"
+              style={{
+                paddingTop: "max(12px, env(safe-area-inset-top))",
+                paddingRight: "max(12px, env(safe-area-inset-right))",
+                paddingBottom: "max(12px, env(safe-area-inset-bottom))",
+                paddingLeft: "max(12px, env(safe-area-inset-left))",
+              }}
+            >
+              <div
+                aria-hidden="true"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="absolute inset-0 bg-brand-olive/35 backdrop-blur-[5px]"
+              />
 
-            <div className="flex min-h-0 flex-col gap-3 p-5 sm:p-8 overflow-y-auto overscroll-contain">
-              {NAV_LINKS.map((link, index) => (
-                <motion.a
-                  key={link.name}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                  href={link.href}
-                  onClick={(e) => scrollToSection(e, link.href)}
-                  className="text-xl font-semibold text-brand-dark p-4 rounded-2xl border border-brand-border bg-white/75 flex justify-between items-center group"
-                >
-                  {link.name}
-                  <ArrowRight size={19} className="text-brand-primary" />
-                </motion.a>
-              ))}
-
-              <motion.a
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.3 }}
-                href="#denuncias"
-                onClick={(e) => scrollToSection(e, "#denuncias")}
-                className="text-xl font-semibold text-red-700 p-4 rounded-2xl border border-red-200/70 bg-red-50 flex justify-between items-center group"
-              >
-                <span className="flex items-center gap-3">
-                  <AlertTriangle className="w-7 h-7" />
-                  Denuncias
-                </span>
-                <ArrowUpRight size={19} className="text-red-600" />
-              </motion.a>
-              
               <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.4 }}
-                className="mt-6 space-y-4"
+                ref={panelRef}
+                id="mobile-navigation"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="mobile-menu-title"
+                initial={reducedMotion ? false : { y: -10, scale: 0.98 }}
+                animate={{ y: 0, scale: 1 }}
+                exit={reducedMotion ? undefined : { y: -8, scale: 0.98 }}
+                transition={{ duration: reducedMotion ? 0 : 0.25, ease: [0.22, 0.61, 0.36, 1] }}
+                className="relative flex max-h-full w-full max-w-[420px] origin-top-right flex-col overflow-y-auto overscroll-contain rounded-[28px] border border-white/75 bg-brand-bg/85 text-brand-dark shadow-[0_20px_70px_rgba(52,78,65,.24)] backdrop-blur-2xl"
               >
-                <Button
-                  onClick={(e) => scrollToSection(e, "#animals")}
-                  className="w-full py-4 text-base rounded-2xl"
-                >
-                  Adoptar ahora
-                </Button>
+                <div className="flex shrink-0 items-center justify-between gap-3 border-b border-brand-dark/10 px-5 py-4 sm:px-6">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <img src={LogoImg} alt="" className="h-10 w-10 shrink-0 object-contain" />
+                    <h2 id="mobile-menu-title" className="text-2xl font-semibold leading-tight tracking-tight">Menú</h2>
+                  </div>
+                  <button
+                    ref={closeRef}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    type="button"
+                    aria-label="Cerrar menú"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-brand-dark/10 bg-white/65 text-brand-dark transition-colors hover:bg-brand-light/60 focus-visible:outline-2 focus-visible:outline-brand-primary active:scale-95"
+                  >
+                    <X size={21} strokeWidth={1.8} />
+                  </button>
+                </div>
+
+                <nav aria-label="Navegación móvil" className="flex flex-col gap-1 p-3 sm:p-4">
+                  {NAV_LINKS.map(({ name, href, icon: Icon }) => (
+                    <a
+                      key={href}
+                      href={href}
+                      onClick={(e) => scrollToSection(e, href)}
+                      className="group flex min-h-[58px] items-center gap-3 rounded-2xl px-3 py-2 text-[15px] font-semibold transition-colors hover:bg-white/65 focus-visible:outline-2 focus-visible:outline-brand-primary active:bg-brand-light/50"
+                    >
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-secondary/20 text-brand-olive">
+                        <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
+                      </span>
+                      <span className="flex-1">{name}</span>
+                      <ChevronRight size={18} strokeWidth={1.7} className="text-brand-olive/65 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                    </a>
+                  ))}
+
+                  <div className="mx-3 my-2 border-t border-brand-dark/10" />
+
+                  <a
+                    href="#denuncias"
+                    onClick={(e) => scrollToSection(e, "#denuncias")}
+                    className="group flex min-h-[58px] items-center gap-3 rounded-2xl px-3 py-2 text-[15px] font-semibold text-red-700 transition-colors hover:bg-red-50/80 focus-visible:outline-2 focus-visible:outline-red-600 active:bg-red-50/80"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100/75 text-red-700">
+                      <AlertTriangle size={20} strokeWidth={1.8} aria-hidden="true" />
+                    </span>
+                    <span className="flex-1">Denuncias</span>
+                    <ArrowUpRight size={18} strokeWidth={1.7} aria-hidden="true" />
+                  </a>
+                </nav>
+
+                <div className="shrink-0 border-t border-brand-dark/10 px-5 pb-5 pt-4 sm:px-6">
+                  <a
+                    href="#animals"
+                    onClick={(e) => scrollToSection(e, "#animals")}
+                    className="flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-brand-olive px-4 py-3 text-base font-semibold text-white shadow-[0_6px_20px_rgba(80,93,69,.2)] transition-colors hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary active:scale-[.99]"
+                  >
+                    <PawPrint size={20} strokeWidth={1.8} aria-hidden="true" />
+                    Adoptar ahora
+                  </a>
+                </div>
               </motion.div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
     </header>
   );
 }
