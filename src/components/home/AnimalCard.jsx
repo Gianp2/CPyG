@@ -188,7 +188,7 @@ function AnimalCard({ animal }) {
               ))}
             </div>
           )}
-          <p className="mb-4 line-clamp-2 min-h-[2.8em] text-[13px] leading-[1.5] text-[#637367]">{descripcion}</p>
+          <p className="mb-4 line-clamp-2 min-h-[2.8em] text-center text-[13px] leading-[1.5] text-[#637367]">{descripcion}</p>
           <button type="button" onClick={openDetails} aria-label={`Conocer más a ${nombre}`} aria-haspopup="dialog" className="group/btn mt-auto flex min-h-12 w-full items-center justify-between gap-2 rounded-[14px] bg-[#EDF2E9] px-3.5 text-left text-[13px] font-semibold text-[#344E41] transition-colors hover:bg-[#344E41] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#588157] active:bg-[#344E41] active:text-white">
             Conocer más
             <ArrowRight size={18} strokeWidth={1.8} className="shrink-0 transition-transform motion-safe:group-hover/btn:translate-x-0.5" aria-hidden="true" />
