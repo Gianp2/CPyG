@@ -28,9 +28,10 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
     <style>
-      /* El loader se dibuja desde el HTML inicial, antes de que React se monte. */
+      /* Pantalla inicial: se renderiza antes de que React descargue sus módulos. */
       #site-startup { display: none; }
-      html[data-startup="loading"] { overflow: hidden; }
+      html[data-startup="loading"],
+      html[data-startup="leaving"] { overflow: hidden; }
       html[data-startup="loading"] #site-startup,
       html[data-startup="leaving"] #site-startup {
         position: fixed;
@@ -38,17 +39,24 @@
         z-index: 100000;
         display: grid;
         place-items: center;
+        box-sizing: border-box;
+        padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+                 max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
         overflow: hidden;
+        overscroll-behavior: none;
         color: #f9f8f3;
         background:
-          radial-gradient(ellipse at 15% 5%, rgba(233,237,201,.16), transparent 50%),
-          radial-gradient(ellipse at 88% 85%, rgba(163,177,138,.12), transparent 48%),
-          linear-gradient(135deg, rgba(52,78,65,.76), rgba(36,61,48,.88));
-        -webkit-backdrop-filter: blur(24px) saturate(125%);
-        backdrop-filter: blur(24px) saturate(125%);
+          radial-gradient(ellipse at 50% 28%, rgba(163,177,138,.22), transparent 58%),
+          radial-gradient(ellipse at 100% 100%, rgba(90,90,64,.22), transparent 55%),
+          linear-gradient(155deg, rgba(80,93,69,.84), rgba(52,78,65,.87));
+        -webkit-backdrop-filter: blur(22px) saturate(120%);
+        backdrop-filter: blur(22px) saturate(120%);
         opacity: 1;
         visibility: visible;
-        transition: opacity 540ms cubic-bezier(.22,.61,.36,1), visibility 540ms, backdrop-filter 540ms ease;
+        transition: opacity 520ms cubic-bezier(.22,.61,.36,1),
+                    visibility 520ms,
+                    -webkit-backdrop-filter 520ms ease,
+                    backdrop-filter 520ms ease;
       }
       html[data-startup="leaving"] #site-startup {
         opacity: 0;
@@ -62,57 +70,76 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 13px;
-        padding: 24px;
+        width: min(100%, 360px);
         text-align: center;
+        animation: startup-enter 380ms cubic-bezier(.2,.7,.25,1) backwards;
+        transition: transform 520ms cubic-bezier(.2,.7,.25,1), opacity 380ms ease;
+      }
+      html[data-startup="leaving"] .startup-content {
+        transform: translateY(-6px) scale(.985);
+        opacity: 0;
       }
       .startup-logo {
-        box-sizing: border-box;
         display: grid;
         place-items: center;
-        width: clamp(106px, 26vw, 140px);
+        width: clamp(112px, 28vw, 152px);
         aspect-ratio: 1;
-        mix-blend-mode: screen;
-        animation: startup-logo-in 450ms ease-out both;
+        margin-bottom: 20px;
       }
       .startup-logo img {
         display: block;
         width: 100%;
         height: 100%;
         object-fit: contain;
-        filter: grayscale(1) invert(1) contrast(1.4);
+        /* El archivo original tiene transparencia: conservamos su contorno sin recuadro. */
+        filter: brightness(0) invert(1);
+        opacity: .96;
       }
       .startup-title {
         margin: 0;
         font-family: Georgia, "Times New Roman", serif;
-        font-size: clamp(21px, 5vw, 27px);
-        font-weight: 600;
-        letter-spacing: -.45px;
-        line-height: 1.15;
+        font-size: clamp(24px, 5.8vw, 31px);
+        font-weight: 400;
+        letter-spacing: -.035em;
+        line-height: 1.17;
+        color: #f9f8f3;
+        text-wrap: balance;
       }
       .startup-track {
-        width: 76px;
+        position: relative;
+        width: 104px;
         height: 2px;
-        margin-top: 9px;
+        margin-top: 26px;
         overflow: hidden;
         border-radius: 999px;
-        background: rgba(233,237,201,.18);
+        background-color: rgba(233,237,201,.22);
       }
       .startup-track::after {
         content: "";
-        display: block;
-        width: 44%;
-        height: 100%;
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 48%;
         border-radius: inherit;
-        background: #e9edc9;
-        animation: startup-progress 1.35s cubic-bezier(.4,0,.2,1) infinite;
+        background: linear-gradient(90deg, transparent, #e9edc9 55%, #f9f8f3);
+        animation: startup-progress 1.2s cubic-bezier(.45,0,.35,1) infinite;
       }
-      @keyframes startup-logo-in { from { opacity:0; transform: translateY(5px) scale(.96); } to { opacity:1; transform: none; } }
-      @keyframes startup-progress { from { transform: translateX(-110%); } to { transform: translateX(245%); } }
+      @keyframes startup-enter {
+        from { opacity: 0; transform: translateY(7px) scale(.975); }
+        to { opacity: 1; transform: none; }
+      }
+      @keyframes startup-progress {
+        from { transform: translateX(-110%); }
+        to { transform: translateX(220%); }
+      }
+      @media (max-height: 420px) {
+        .startup-logo { width: 84px; margin-bottom: 12px; }
+        .startup-title { font-size: 23px; }
+        .startup-track { margin-top: 18px; }
+      }
       @media (prefers-reduced-motion: reduce) {
         html[data-startup] #site-startup, .startup-content { transition-duration: 0ms; }
-        .startup-logo, .startup-track::after { animation: none; }
-        .startup-track::after { width: 100%; opacity: .65; }
+        .startup-content, .startup-track::after { animation: none; }
+        .startup-track::after { width: 100%; background: #e9edc9; opacity: .65; }
       }
     </style>
     <script>
@@ -136,7 +163,7 @@
           setTimeout(() => {
             document.getElementById("site-startup")?.remove();
             delete root.dataset.startup;
-          }, reduceMotion ? 0 : 560);
+          }, reduceMotion ? 0 : 540);
         };
         window.addEventListener("cpyg:home-ready", finish, { once: true });
         // Nunca dejamos la portada tapada si una imagen o un recurso falla.
