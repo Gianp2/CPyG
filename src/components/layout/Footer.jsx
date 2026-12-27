@@ -11,9 +11,15 @@ export default function Footer() {
         >
           © {new Date().getFullYear()} Como Perros &amp; Gatos
         </Link>
-        <p className="text-[11px] sm:text-xs">
+        <a
+          href="https://www.instagram.com/gian_pasquinelli"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Desarrollado por G. Pasquinelli — Instagram (abre en otra pestaña)"
+          className="rounded-lg px-2 py-1 text-[11px] transition-colors hover:bg-brand-dark/5 hover:text-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-dark sm:text-xs"
+        >
           Desarrollado por <span className="font-semibold text-brand-dark">G. Pasquinelli</span>
-        </p>
+        </a>
       </div>
     </footer>
   );
